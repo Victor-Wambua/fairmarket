@@ -1,0 +1,17 @@
+# Not pushed; written for when the repository is published. Not executed locally.
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run mypy app tests
+      - run: uv run bandit -q -r app -c pyproject.toml
+      - run: uv run pip-audit
+      - run: uv run pytest tests --cov=app --cov-fail-under=90
+      - run: uv run playwright install --with-deps chromium
+      - run: CHROME="$(uv run python -c 'from playwright.sync_api import sync_playwright as s;p=s().start();print(p.chromium.executable_path)')" uv run pytest e2e
