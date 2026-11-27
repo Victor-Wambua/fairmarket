@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.calc.money import fmt
 from app.config import settings
@@ -78,7 +78,7 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
         if user is None:
             user, _ = session_user(request, db)
         synthetic = (db.scalar(select(func.count(Provider.id)).where(Provider.data_class == "synthetic test data")) or 0) > 0
-        if user:
+        if user is not None and object_session(user) is db:
             db.expunge(user)
     finally:
         db.close()

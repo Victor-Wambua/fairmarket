@@ -26,9 +26,9 @@ def api_key(scope: str):
     def dep(request: Request, response: Response, db: Session = Depends(get_db)) -> ApiKey:
         auth = request.headers.get("authorization", "")
         raw = auth[7:].strip() if auth.lower().startswith("bearer ") else request.headers.get("x-api-key", "").strip()
-        if not raw or "_" not in raw:
+        if not raw or "." not in raw:
             raise HTTPException(401, "Missing API key. Send 'Authorization: Bearer <key>'.", headers={"WWW-Authenticate": "Bearer"})
-        prefix = raw.rsplit("_", 1)[0]
+        prefix = raw.partition(".")[0]
         k = db.scalar(select(ApiKey).where(ApiKey.prefix == prefix))
         if not k or not secrets.compare_digest(k.key_hash, hash_key(raw)):
             raise HTTPException(401, "Invalid API key.", headers={"WWW-Authenticate": "Bearer"})

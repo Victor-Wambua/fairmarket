@@ -7,11 +7,11 @@ import json
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.calc import indicators as ind
-from app.calc.engine import INFO_ONLY, TariffView, compare, validate_params
+from app.calc.engine import INFO_ONLY, TariffView, compare, stale_info, validate_params
 from app.calc.money import fmt
 from app.config import settings
 from app.models import (
@@ -146,7 +146,7 @@ def create_tariff(db: Session, product: Product, params: dict, *, effective_from
         raise EntryError("Invalid data class for a curated tariff (user-submitted data is never a tariff).")
     if min(contract_months, early_termination_minor, one_off_switching_minor) < 0:
         raise EntryError("Contract and switching amounts cannot be negative.")
-    ver = max([t.version for t in product.tariffs], default=0) + 1
+    ver = (db.scalar(select(func.max(Tariff.version)).where(Tariff.product_id == product.id)) or 0) + 1
     t = Tariff(product_id=product.id, version=ver, params=clean, effective_from=effective_from, source_id=source.id,
                contract_months=contract_months, early_termination_minor=early_termination_minor,
                one_off_switching_minor=one_off_switching_minor, porting_free=porting_free, in_person_required=in_person_required,
@@ -219,7 +219,7 @@ def indicator_hhi(db: Session, industry: str) -> dict[str, Any]:
 
 def indicator_dispersion(db: Session, kind: str, usage: dict[str, int] | None = None) -> dict[str, Any]:
     from app.calc.engine import parse_usage
-    u, _ = parse_usage(kind, {k: str(v) for k, v in (usage or {}).items()}) if usage else parse_usage(kind, {})
+    u = usage if usage else parse_usage(kind, {})[0]
     cmp = run_comparison(db, kind, u)
     rows = cmp["rows"]
     if len(rows) < 2:

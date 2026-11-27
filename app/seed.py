@@ -16,7 +16,7 @@ from app.services import create_tariff
 
 SYN = "synthetic test data"
 DEMO_PASSWORD = "demo-passphrase-2026"  # local demo accounts only
-DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXP"  # public demo secret: only for FM_SEED_DEMO accounts
+DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # public demo secret: only for FM_SEED_DEMO accounts
 
 K = 100  # KES -> minor
 

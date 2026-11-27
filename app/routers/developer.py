@@ -27,13 +27,13 @@ def hash_key(k: str) -> str:
 
 def new_key() -> tuple[str, str]:
     prefix = ("fm_test_" if settings.env != "production" else "fm_live_") + secrets.token_hex(2)
-    return prefix, f"{prefix}_{secrets.token_urlsafe(24)}"
+    return prefix, f"{prefix}.{secrets.token_urlsafe(24)}"
 
 
 def _page(request: Request, db: Session, user: User, status: int = 200, errors: dict | None = None, new_secret: str | None = None):
     apps = list(db.scalars(select(ApiApplication).where(ApiApplication.user_id == user.id).order_by(ApiApplication.id.desc())))
     keys = list(db.scalars(select(ApiKey).where(ApiKey.user_id == user.id).order_by(ApiKey.id.desc())))
-    return render(request, "developer.html", user=user, status=status, apps=apps, keys=keys, scopes=SCOPES, errors=errors or {}, new_secret=new_secret)
+    return render(request, "developer.html", user=user, code=status, apps=apps, keys=keys, scopes=SCOPES, errors=errors or {}, new_secret=new_secret)
 
 
 @router.get("")
@@ -67,13 +67,13 @@ async def create_key(request: Request, db: Session = Depends(get_db), user: User
         errors["application_id"] = "Choose an approved application. Keys are issued only after an administrator approves it."
     name = str(form.get("name", "")).strip()
     if not 3 <= len(name) <= 100:
-        errors["name"] = "Key name must be 3 to 100 characters."
+        errors["key_name"] = "Key name must be 3 to 100 characters."
     scopes = [s for s in form.getlist("scopes") if s in SCOPES]
     if not scopes:
         errors["scopes"] = "Choose at least one scope."
     active = db.scalar(select(func.count(ApiKey.id)).where(ApiKey.user_id == user.id, ApiKey.status == "active"))
     if active >= MAX_ACTIVE_KEYS:
-        errors["name"] = f"You can have at most {MAX_ACTIVE_KEYS} active keys. Revoke one first."
+        errors["key_name"] = f"You can have at most {MAX_ACTIVE_KEYS} active keys. Revoke one first."
     if errors:
         return _page(request, db, user, 422, errors)
     assert app_ is not None
