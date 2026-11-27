@@ -29,11 +29,15 @@ TEMPLATE = _TMP / "template.db"
 _OFFSETS: Iterator[int] = iter([])
 
 
-def totp_now() -> str:
-    """Next unused TOTP step (replay protection rejects reuse): offsets -1, 0, +1 within the accepted window."""
-    import time
+FROZEN_NOW = 1_800_000_015.0  # mid-way through a 30 s TOTP step, so no step boundary can be crossed mid-test
 
-    return pyotp.TOTP(DEMO_TOTP_SECRET).at(time.time() + 30 * next(_OFFSETS))
+
+def totp_now() -> str:
+    """Next unused TOTP step (replay protection rejects reuse): offsets -1, 0, +1 within the accepted window.
+
+    The server clock is frozen (see the ``app`` fixture), so the result never depends on the wall clock.
+    """
+    return pyotp.TOTP(DEMO_TOTP_SECRET).at(FROZEN_NOW + 30 * next(_OFFSETS))
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -50,8 +54,14 @@ def _template_db():
 
 
 @pytest.fixture()
-def app(tmp_path):
+def app(tmp_path, monkeypatch):
     global _OFFSETS
+    import time
+    from types import SimpleNamespace
+
+    import app.security as security
+
+    monkeypatch.setattr(security, "time", SimpleNamespace(time=lambda: FROZEN_NOW, monotonic=time.monotonic))
     _OFFSETS = iter([-1, 0, 1])
     limiter.reset()
     path = tmp_path / "t.db"

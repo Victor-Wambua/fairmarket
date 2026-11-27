@@ -2,7 +2,7 @@ import pyotp
 import pytest
 
 from app.seed import DEMO_PASSWORD
-from tests.conftest import totp_now
+from tests.conftest import FROZEN_NOW, totp_now
 from tests.helpers import PW
 
 
@@ -88,7 +88,7 @@ def test_unenrolled_editor_is_forced_to_enrol(client, db):
     page = client.get("/mfa/setup")
     assert "Key:" in page.text and "<svg" in page.text
     db.refresh(u)
-    code = pyotp.TOTP(u.totp_secret).now()
+    code = pyotp.TOTP(u.totp_secret).at(FROZEN_NOW)
     assert client.post_form("/mfa/setup", {"code": code}).status_code == 303
     assert client.get("/staff/queue").status_code == 200
 
