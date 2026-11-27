@@ -40,7 +40,7 @@ def server():
     with socket.socket() as s:
         if s.connect_ex(("localhost", PORT)) == 0:
             pytest.fail(f"port {PORT} in use")
-    p = subprocess.Popen(
+    p = subprocess.Popen(  # noqa: S603 - fixed argv, no user input
         [sys.executable, "-m", "uvicorn", "app.asgi:app", "--port", str(PORT), "--log-level", "warning"],
         cwd=ROOT,
         env=env,

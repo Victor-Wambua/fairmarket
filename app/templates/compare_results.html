@@ -6,8 +6,8 @@
   <h2>Your assumptions <small>(change anything: results update)</small></h2>
   <div class="assume">
   {% for f in spec %}
-    <div class="field"><label for="a-{{ f.name }}">{{ f.label }}</label>
-    <input id="a-{{ f.name }}" name="{{ f.name }}" type="number" inputmode="numeric" min="{{ f.min }}" max="{{ f.max }}" step="1" value="{{ q.get(f.name, f.default) }}"></div>
+    <div class="field"><label for="a-{{ f.name }}">{{ f.label }}</label>{% if f.hint %}<div class="hint">{{ f.hint }}</div>{% endif %}
+    <input id="a-{{ f.name }}" name="{{ f.name }}" type="number" inputmode="numeric" min="{{ f.min }}" max="{{ f.max }}" step="1" value="{{ vals[f.name] }}"></div>
   {% endfor %}
   </div>
   {% if not info_only %}
@@ -15,8 +15,7 @@
   <div class="field"><label><input type="checkbox" name="exclude_stale" value="1" {% if exclude_stale %}checked{% endif %}> Hide stale prices from switching suggestions</label></div>
   {% endif %}
   {% if cmp.group %}<input type="hidden" name="group" value="{{ cmp.group }}">{% endif %}
-  <noscript><button class="btn" type="submit">Recalculate</button></noscript>
-  <button class="btn no-print" type="submit">Recalculate</button>
+    <button class="btn no-print" type="submit">Recalculate</button>
 </form>
 <div id="assume-error"></div>
 <div id="results-region" aria-live="polite">{% include '_results.html' %}</div>

@@ -10,7 +10,15 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import services as svc
-from app.calc.engine import INFO_ONLY, KINDS, METHOD_VERSION, parse_usage, recommend, usage_spec
+from app.calc.engine import (
+    INFO_ONLY,
+    KINDS,
+    METHOD_VERSION,
+    display_value,
+    parse_usage,
+    recommend,
+    usage_spec,
+)
 from app.calc.indicators import SWITCH_WEIGHTS
 from app.charts import line_chart, share_bars
 from app.config import settings
@@ -129,6 +137,7 @@ def compare_results(slug: str, request: Request, db: Session = Depends(get_db)):
         step=3,
         groups=svc.groups_for(db, kind),
         exclude_stale=q.get("exclude_stale") == "1",
+        vals={f["name"]: display_value(kind, f["name"], usage[f["name"]]) for f in usage_spec(kind)},
     )
     tpl = "_results.html" if q.get("partial") == "1" else "compare_results.html"
     return render(request, tpl, **ctx)
