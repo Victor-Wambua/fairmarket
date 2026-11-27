@@ -3,7 +3,7 @@
 {% set s = rep.snapshot %}
 <h1>{{ rep.title }}</h1>
 <p class="muted">Generated {{ rep.created_at }} UTC by a FairMarket researcher account. Category: {{ s.kind }}. Pilot build: not production.</p>
-<p class="no-print"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button> <a class="btn sec" href="/research">Back</a></p>
+<p class="no-print"><button class="btn" type="button" data-print>Print or save as PDF</button> <a class="btn sec" href="/research">Back</a></p>
 <div class="card"><h2>Reproducibility</h2><p class="stamp">Method {{ rep.method_version }} &middot; inputs hash {{ rep.inputs_hash }}</p>
 <p>{% if same %}<span class="badge b-verified">&#10003; Re-running the comparison today gives the same inputs hash.</span>{% else %}<span class="badge b-stale">&#9888; Underlying data have changed since this report: today's hash is {{ now_hash[:16] }}... This report remains a faithful snapshot.</span>{% endif %}</p>
 <p>Usage assumptions: {% for k, v in s.usage.items() %}<span class="num">{{ k }}={{ v }}</span>{{ '; ' if not loop.last }}{% endfor %}</p></div>

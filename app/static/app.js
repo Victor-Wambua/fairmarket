@@ -30,3 +30,9 @@
     form.addEventListener("submit", function (e) { e.preventDefault(); run(); });
   }
 })();
+
+// Print buttons (inline handlers are blocked by the CSP)
+document.addEventListener("click", function (e) {
+  var t = e.target.closest && e.target.closest("[data-print]");
+  if (t) { window.print(); }
+});
