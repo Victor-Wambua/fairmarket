@@ -1,4 +1,5 @@
 """Integer minor-unit money helpers. No floats in any money path."""
+
 from __future__ import annotations
 
 from decimal import Decimal

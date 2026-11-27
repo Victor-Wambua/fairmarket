@@ -4,6 +4,7 @@ Policy (docs/DATA-SOURCES.md): every import batch requires a source URL, a retri
 The column layouts below are FairMarket-defined import formats; they have not been validated against any real
 publisher's file. Sources whose terms forbid reuse must not be imported.
 """
+
 from __future__ import annotations
 
 import csv
@@ -57,7 +58,9 @@ class Adapter:
     def parse(self, text: str, db: Session) -> ParseResult:  # pragma: no cover - interface
         raise NotImplementedError
 
-    def commit(self, db: Session, parsed: ParseResult, source: Source, batch: ImportBatch, user: User | None) -> int:  # pragma: no cover
+    def commit(
+        self, db: Session, parsed: ParseResult, source: Source, batch: ImportBatch, user: User | None
+    ) -> int:  # pragma: no cover
         raise NotImplementedError
 
 
@@ -76,7 +79,9 @@ class PriceCsvAdapter(Adapter):
                 errs.append(f"Stopped at {MAX_ROWS} rows.")
                 break
             try:
-                prov = db.scalar(select(Provider).where(Provider.slug == (row["provider_slug"] or "").strip()))
+                prov = db.scalar(
+                    select(Provider).where(Provider.slug == (row["provider_slug"] or "").strip())
+                )
                 if not prov or not prov.products:
                     raise ValueError("unknown provider_slug")
                 unit = row["unit"].strip()
@@ -85,16 +90,38 @@ class PriceCsvAdapter(Adapter):
                 amt = int(row["amount_minor"])
                 if amt < 0:
                     raise ValueError("amount must not be negative")
-                rows.append(ParsedRow(i, {"product_id": prov.products[0].id, "metric": row["metric"].strip()[:60], "label": row["label"].strip()[:160],
-                                          "amount_minor": amt, "unit": unit, "currency": prov.products[0].currency, "observed_on": date.fromisoformat(row["observed_on"].strip())}))
+                rows.append(
+                    ParsedRow(
+                        i,
+                        {
+                            "product_id": prov.products[0].id,
+                            "metric": row["metric"].strip()[:60],
+                            "label": row["label"].strip()[:160],
+                            "amount_minor": amt,
+                            "unit": unit,
+                            "currency": prov.products[0].currency,
+                            "observed_on": date.fromisoformat(row["observed_on"].strip()),
+                        },
+                    )
+                )
             except (ValueError, KeyError, TypeError) as e:
                 errs.append(f"line {i}: {e}")
         return ParseResult(rows, errs)
 
-    def commit(self, db: Session, parsed: ParseResult, source: Source, batch: ImportBatch, user: User | None) -> int:
+    def commit(
+        self, db: Session, parsed: ParseResult, source: Source, batch: ImportBatch, user: User | None
+    ) -> int:
         for pr in parsed.rows:
-            db.add(PriceObservation(**pr.data, source_id=source.id, data_class=source.data_class, recorded_by=user.id if user else None,
-                                    import_batch_id=batch.id, note="imported"))
+            db.add(
+                PriceObservation(
+                    **pr.data,
+                    source_id=source.id,
+                    data_class=source.data_class,
+                    recorded_by=user.id if user else None,
+                    import_batch_id=batch.id,
+                    note="imported",
+                )
+            )
         return len(parsed.rows)
 
 
@@ -119,7 +146,11 @@ class MarketShareCsvAdapter(Adapter):
                     raise ValueError("share must be above 0")
                 key = (row["industry"].strip(), row["period"].strip())
                 tot[key] = tot.get(key, 0) + bp
-                rows.append(ParsedRow(i, {"industry": key[0], "period": key[1][:20], "provider_id": prov.id, "value": bp}))
+                rows.append(
+                    ParsedRow(
+                        i, {"industry": key[0], "period": key[1][:20], "provider_id": prov.id, "value": bp}
+                    )
+                )
             except (ValueError, InvalidOperation, KeyError, AttributeError):
                 errs.append(f"line {i}: invalid row (check provider_slug and share_percent 0-100)")
         for k, v in tot.items():
@@ -127,9 +158,20 @@ class MarketShareCsvAdapter(Adapter):
                 errs.append(f"shares for {k[0]} {k[1]} add to more than 100%")
         return ParseResult(rows if not errs else [], errs)
 
-    def commit(self, db: Session, parsed: ParseResult, source: Source, batch: ImportBatch, user: User | None) -> int:
+    def commit(
+        self, db: Session, parsed: ParseResult, source: Source, batch: ImportBatch, user: User | None
+    ) -> int:
         for pr in parsed.rows:
-            db.add(IndicatorInput(kind="share_bp", market="Kenya", unit="basis points", source_id=source.id, data_class=source.data_class, **pr.data))
+            db.add(
+                IndicatorInput(
+                    kind="share_bp",
+                    market="Kenya",
+                    unit="basis points",
+                    source_id=source.id,
+                    data_class=source.data_class,
+                    **pr.data,
+                )
+            )
         return len(parsed.rows)
 
 
@@ -139,6 +181,7 @@ class RemittanceCorridorAdapter(PriceCsvAdapter):
     NOT connected and NOT validated against the real file layout (the publisher site blocked automated reading
     during research). Treat as a documented import format until checked against a real download and its licence.
     """
+
     name = "remittance_corridor_csv"
     description = "Corridor total cost: provider_slug, period (YYYY-MM-DD), total_cost_percent (e.g. 3.85)."
     columns = ["provider_slug", "period", "total_cost_percent"]
@@ -153,21 +196,47 @@ class RemittanceCorridorAdapter(PriceCsvAdapter):
                 prov = db.scalar(select(Provider).where(Provider.slug == row["provider_slug"].strip()))
                 if not prov or not prov.products:
                     raise ValueError("unknown provider_slug")
-                rows.append(ParsedRow(i, {"product_id": prov.products[0].id, "metric": "total_cost_bp", "label": "Total cost of sending (corridor dataset)",
-                                          "amount_minor": _bp_from_percent(row["total_cost_percent"]), "unit": "bp", "currency": prov.products[0].currency,
-                                          "observed_on": date.fromisoformat(row["period"].strip())}))
+                rows.append(
+                    ParsedRow(
+                        i,
+                        {
+                            "product_id": prov.products[0].id,
+                            "metric": "total_cost_bp",
+                            "label": "Total cost of sending (corridor dataset)",
+                            "amount_minor": _bp_from_percent(row["total_cost_percent"]),
+                            "unit": "bp",
+                            "currency": prov.products[0].currency,
+                            "observed_on": date.fromisoformat(row["period"].strip()),
+                        },
+                    )
+                )
             except (ValueError, InvalidOperation, KeyError):
                 errs.append(f"line {i}: invalid row")
         return ParseResult(rows, errs)
 
 
-ADAPTERS: dict[str, Adapter] = {a.name: a for a in (PriceCsvAdapter(), MarketShareCsvAdapter(), RemittanceCorridorAdapter())}
+ADAPTERS: dict[str, Adapter] = {
+    a.name: a for a in (PriceCsvAdapter(), MarketShareCsvAdapter(), RemittanceCorridorAdapter())
+}
 DATA_CLASSES_IMPORT = ("officially published", "synthetic test data", "mock integration")
 
 
-def run_import(db: Session, adapter_name: str, raw: bytes, filename: str, *, source_url: str, retrieved_on: date, licence_note: str,
-               data_class: str, user: User | None, commit: bool, today: date) -> tuple[ParseResult, ImportBatch | None]:
+def run_import(
+    db: Session,
+    adapter_name: str,
+    raw: bytes,
+    filename: str,
+    *,
+    source_url: str,
+    retrieved_on: date,
+    licence_note: str,
+    data_class: str,
+    user: User | None,
+    commit: bool,
+    today: date,
+) -> tuple[ParseResult, ImportBatch | None]:
     from app.services import EntryError, validate_source_fields
+
     ad = ADAPTERS.get(adapter_name)
     if ad is None:
         raise EntryError("Unknown adapter")
@@ -185,11 +254,23 @@ def run_import(db: Session, adapter_name: str, raw: bytes, filename: str, *, sou
         return parsed, None
     if parsed.errors:
         raise EntryError("Fix the errors before committing: nothing was imported.")
-    src = Source(label=f"Import: {filename}"[:200], url=source_url, retrieved_on=retrieved_on, method="importer", licence_note=licence_note[:300],
-                 data_class=data_class, created_by=user.id if user else None)
+    src = Source(
+        label=f"Import: {filename}"[:200],
+        url=source_url,
+        retrieved_on=retrieved_on,
+        method="importer",
+        licence_note=licence_note[:300],
+        data_class=data_class,
+        created_by=user.id if user else None,
+    )
     db.add(src)
     db.flush()
-    batch = ImportBatch(adapter=ad.name, filename=filename[:200], sha256=hashlib.sha256(raw).hexdigest(), created_by=user.id if user else None)
+    batch = ImportBatch(
+        adapter=ad.name,
+        filename=filename[:200],
+        sha256=hashlib.sha256(raw).hexdigest(),
+        created_by=user.id if user else None,
+    )
     db.add(batch)
     db.flush()
     batch.rows_ok = ad.commit(db, parsed, src, batch, user)

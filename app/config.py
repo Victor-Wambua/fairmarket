@@ -1,4 +1,5 @@
 """Settings from environment (FM_ prefix). No real secrets live in the repo."""
+
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="FM_", env_file=".env", extra="ignore")
 
     database_url: str = f"sqlite:///{ROOT}/data/fairmarket.db"
-    secret_key: str = "dev-only-change-me-please-0123456789abcdef"
+    secret_key: str = "dev-only-change-me-please-0123456789abcdef"  # noqa: S105 - dev default; refused outside dev/test
     env: str = "dev"  # dev | test | staging
     cookie_secure: bool = False
     stale_days: int = 60

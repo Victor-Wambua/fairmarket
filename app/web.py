@@ -1,4 +1,5 @@
 """Template rendering, auth dependencies, flash messages."""
+
 from __future__ import annotations
 
 import secrets
@@ -25,16 +26,29 @@ templates.env.filters["fmtdate"] = lambda d: d.isoformat() if d else "never"
 templates.env.globals["settings_env"] = settings.env
 
 CLASS_LABEL = {
-    "synthetic test data": "Synthetic demonstration data", "verified live": "Verified live", "verified historical": "Verified historical",
-    "officially published": "Officially published", "user-submitted": "User-submitted (not verified)", "mock integration": "Mock integration",
+    "synthetic test data": "Synthetic demonstration data",
+    "verified live": "Verified live",
+    "verified historical": "Verified historical",
+    "officially published": "Officially published",
+    "user-submitted": "User-submitted (not verified)",
+    "mock integration": "Mock integration",
 }
 templates.env.globals["class_label"] = lambda c: CLASS_LABEL.get(c, c)
 
 FLASH = {
-    "saved": "Saved.", "submitted": "Submitted. Thank you.", "decided": "Decision recorded.", "verified": "Source re-verified.",
-    "created": "Created.", "revoked": "Key revoked.", "approved": "Application approved.", "rejected": "Application rejected.",
-    "role": "Role updated.", "loggedout": "You have been signed out.", "registered": "Account created. You can sign in now.",
-    "imported": "Import committed.", "corr": "Correction request received. An editor will review it.",
+    "saved": "Saved.",
+    "submitted": "Submitted. Thank you.",
+    "decided": "Decision recorded.",
+    "verified": "Source re-verified.",
+    "created": "Created.",
+    "revoked": "Key revoked.",
+    "approved": "Application approved.",
+    "rejected": "Application rejected.",
+    "role": "Role updated.",
+    "loggedout": "You have been signed out.",
+    "registered": "Account created. You can sign in now.",
+    "imported": "Import committed.",
+    "corr": "Correction request received. An editor will review it.",
 }
 STAFF_ROLES = {"editor", "researcher", "developer", "admin"}
 
@@ -64,6 +78,7 @@ def require(*roles: str) -> Callable[..., User]:
         if roles and u.role not in allowed:
             raise HTTPException(status_code=403, detail="Your role cannot open this page.")
         return u
+
     return dep
 
 
@@ -71,19 +86,30 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     from sqlalchemy import func, select
 
     from app.models import Provider
-    sid = request.cookies.get("fm_sid") or getattr(request.state, "sid", "")
+
+    sid = str(request.cookies.get("fm_sid") or getattr(request.state, "sid", ""))
     user = ctx.pop("user", None)
     db = request.app.state.session_factory()
     try:
         if user is None:
             user, _ = session_user(request, db)
-        synthetic = (db.scalar(select(func.count(Provider.id)).where(Provider.data_class == "synthetic test data")) or 0) > 0
-        if user is not None and object_session(user) is db:
-            db.expunge(user)
+        synthetic = (
+            db.scalar(select(func.count(Provider.id)).where(Provider.data_class == "synthetic test data"))
+            or 0
+        ) > 0
+        sess = object_session(user) if user is not None else None
+        if user is not None and sess is not None and sess is db:
+            sess.expunge(user)
     finally:
         db.close()
-    base = {"request": request, "user": user, "csrf": csrf_token(sid), "path": request.url.path, "synthetic": synthetic,
-            "flash": FLASH.get(request.query_params.get("msg", ""), "")}
+    base = {
+        "request": request,
+        "user": user,
+        "csrf": csrf_token(sid),
+        "path": request.url.path,
+        "synthetic": synthetic,
+        "flash": FLASH.get(request.query_params.get("msg", ""), ""),
+    }
     base.update(ctx)
     return templates.TemplateResponse(request, name, base, status_code=code)
 

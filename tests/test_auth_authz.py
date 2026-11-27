@@ -1,13 +1,15 @@
 import pyotp
 import pytest
 
-from app.seed import DEMO_PASSWORD, DEMO_TOTP_SECRET
+from app.seed import DEMO_PASSWORD
 from tests.conftest import totp_now
 from tests.helpers import PW
 
 
 def test_register_login_logout(client, db):
-    r = client.post_form("/register", {"email": "new@example.test", "password": "a-long-passphrase", "display": "N"})
+    r = client.post_form(
+        "/register", {"email": "new@example.test", "password": "a-long-passphrase", "display": "N"}
+    )
     assert r.status_code == 303
     r = client.post_form("/login", {"email": "new@example.test", "password": "a-long-passphrase"})
     assert r.status_code == 303 and "fm_auth" in client.cookies
@@ -21,20 +23,27 @@ def test_register_validation(client):
     assert r.status_code == 422
     r = client.post_form("/register", {"email": "x@example.test", "password": "aaaaaaaaaaaa"})
     assert r.status_code == 422  # low-entropy password
-    r = client.post_form("/register", {"email": "consumer@fairmarket.example.test", "password": "a-long-passphrase"})
+    r = client.post_form(
+        "/register", {"email": "consumer@fairmarket.example.test", "password": "a-long-passphrase"}
+    )
     assert r.status_code == 422 and "Could not create" in r.text
 
 
 def test_wrong_password_and_lockout(client, db):
     for _ in range(5):
-        r = client.post_form("/login", {"email": "consumer@fairmarket.example.test", "password": "wrong-password-1"})
+        r = client.post_form(
+            "/login", {"email": "consumer@fairmarket.example.test", "password": "wrong-password-1"}
+        )
         assert r.status_code == 401
     r = client.post_form("/login", {"email": "consumer@fairmarket.example.test", "password": PW})
     assert r.status_code == 423  # locked even with the right password
 
 
 def test_login_rate_limit(client):
-    codes = [client.post_form("/login", {"email": "nobody@example.test", "password": "x" * 12}).status_code for _ in range(12)]
+    codes = [
+        client.post_form("/login", {"email": "nobody@example.test", "password": "x" * 12}).status_code
+        for _ in range(12)
+    ]
     assert 429 in codes
 
 
@@ -47,7 +56,9 @@ def test_no_user_enumeration(client):
 def test_editor_requires_mfa(client):
     r = client.post_form("/login", {"email": "editor@fairmarket.example.test", "password": DEMO_PASSWORD})
     assert r.headers["location"] == "/mfa"
-    assert client.get("/staff/queue", follow_redirects=False).headers["location"] == "/mfa"  # password alone is not enough
+    assert (
+        client.get("/staff/queue", follow_redirects=False).headers["location"] == "/mfa"
+    )  # password alone is not enough
     r = client.post_form("/mfa", {"code": "000000"})
     assert r.status_code == 401
     r = client.post_form("/mfa", {"code": totp_now()})
@@ -68,6 +79,7 @@ def test_unenrolled_editor_is_forced_to_enrol(client, db):
     from sqlalchemy import select
 
     from app.models import User
+
     u = db.scalar(select(User).where(User.email == "editor@fairmarket.example.test"))
     u.totp_enabled, u.totp_secret = False, None
     db.commit()
@@ -83,23 +95,106 @@ def test_unenrolled_editor_is_forced_to_enrol(client, db):
 
 # role -> path -> expected status for a signed-in user. 303 = redirect to login/MFA, 403 = no access.
 MATRIX = {
-    "/staff/queue": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 200, "researcher": 403, "developer": 403, "admin": 200},
-    "/staff/sources": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 200, "researcher": 403, "developer": 403, "admin": 200},
-    "/staff/import": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 200, "researcher": 403, "developer": 403, "admin": 200},
-    "/staff/providers/new": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 200, "researcher": 403, "developer": 403, "admin": 200},
-    "/research": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 403, "researcher": 200, "developer": 403, "admin": 200},
-    "/research/export/comparison.csv": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 403, "researcher": 200, "developer": 403, "admin": 200},
-    "/admin": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 403, "researcher": 403, "developer": 403, "admin": 200},
-    "/developer": {"visitor": 303, "consumer": 200, "contributor": 200, "editor": 200, "researcher": 200, "developer": 200, "admin": 200},
-    "/report": {"visitor": 303, "consumer": 200, "contributor": 200, "editor": 200, "researcher": 200, "developer": 200, "admin": 200},
-    "/staff": {"visitor": 303, "consumer": 403, "contributor": 403, "editor": 200, "researcher": 200, "developer": 200, "admin": 200},
+    "/staff/queue": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 200,
+        "researcher": 403,
+        "developer": 403,
+        "admin": 200,
+    },
+    "/staff/sources": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 200,
+        "researcher": 403,
+        "developer": 403,
+        "admin": 200,
+    },
+    "/staff/import": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 200,
+        "researcher": 403,
+        "developer": 403,
+        "admin": 200,
+    },
+    "/staff/providers/new": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 200,
+        "researcher": 403,
+        "developer": 403,
+        "admin": 200,
+    },
+    "/research": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 403,
+        "researcher": 200,
+        "developer": 403,
+        "admin": 200,
+    },
+    "/research/export/comparison.csv": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 403,
+        "researcher": 200,
+        "developer": 403,
+        "admin": 200,
+    },
+    "/admin": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 403,
+        "researcher": 403,
+        "developer": 403,
+        "admin": 200,
+    },
+    "/developer": {
+        "visitor": 303,
+        "consumer": 200,
+        "contributor": 200,
+        "editor": 200,
+        "researcher": 200,
+        "developer": 200,
+        "admin": 200,
+    },
+    "/report": {
+        "visitor": 303,
+        "consumer": 200,
+        "contributor": 200,
+        "editor": 200,
+        "researcher": 200,
+        "developer": 200,
+        "admin": 200,
+    },
+    "/staff": {
+        "visitor": 303,
+        "consumer": 403,
+        "contributor": 403,
+        "editor": 200,
+        "researcher": 200,
+        "developer": 200,
+        "admin": 200,
+    },
 }
 
 
 @pytest.mark.parametrize("path", list(MATRIX))
-@pytest.mark.parametrize("role", ["visitor", "consumer", "contributor", "editor", "researcher", "developer", "admin"])
+@pytest.mark.parametrize(
+    "role", ["visitor", "consumer", "contributor", "editor", "researcher", "developer", "admin"]
+)
 def test_authz_matrix(app, path, role):
     from tests.conftest import Client
+
     with Client(app, base_url="https://testserver") as c:
         if role != "visitor":
             c.login(role)
@@ -114,7 +209,9 @@ def test_mutating_admin_endpoints_forbidden_to_non_admin(client):
 
 
 def test_open_redirect_blocked(client):
-    r = client.post_form("/login", {"email": "consumer@fairmarket.example.test", "password": PW, "next": "//evil.example"})
+    r = client.post_form(
+        "/login", {"email": "consumer@fairmarket.example.test", "password": PW, "next": "//evil.example"}
+    )
     assert r.headers["location"] == "/"
 
 
@@ -122,6 +219,7 @@ def test_deactivated_user_session_dies(client, db):
     from sqlalchemy import select
 
     from app.models import User
+
     client.login("consumer")
     assert client.get("/account").status_code == 200
     u = db.scalar(select(User).where(User.email == "consumer@fairmarket.example.test"))
@@ -134,6 +232,7 @@ def test_role_change_to_editor_requires_mfa_even_with_old_session(client, db):
     from sqlalchemy import select
 
     from app.models import User
+
     client.login("consumer")
     u = db.scalar(select(User).where(User.email == "consumer@fairmarket.example.test"))
     u.role = "editor"
@@ -145,6 +244,7 @@ def test_admin_cannot_change_own_role(client, db):
     from sqlalchemy import select
 
     from app.models import User
+
     client.login("admin")
     me = db.scalar(select(User).where(User.email == "admin@fairmarket.example.test"))
     assert client.post_form(f"/admin/users/{me.id}/role", {"role": "consumer"}).status_code == 400
@@ -155,6 +255,7 @@ def test_admin_role_change_and_audit(client, db):
 
     from app.models import User
     from app.security import audit_chain_ok
+
     client.login("admin")
     u = db.scalar(select(User).where(User.email == "consumer@fairmarket.example.test"))
     assert client.post_form(f"/admin/users/{u.id}/role", {"role": "researcher"}).status_code == 303
@@ -186,6 +287,7 @@ def test_audit_chain_detects_tampering(client, db):
     from sqlalchemy import text
 
     from app.security import audit_chain_ok
+
     client.login("consumer")
     assert audit_chain_ok(db)
     with pytest.raises(Exception, match="append-only"):

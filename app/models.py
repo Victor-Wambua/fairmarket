@@ -1,16 +1,31 @@
 """SQLAlchemy 2 models. Portable (SQLite dev/test, PostgreSQL staging): no vendor-specific types."""
+
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, event
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    event,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
 DATA_CLASSES = (
-    "verified live", "verified historical", "user-submitted", "officially published",
-    "synthetic test data", "mock integration",
+    "verified live",
+    "verified historical",
+    "user-submitted",
+    "officially published",
+    "synthetic test data",
+    "mock integration",
 )
 ROLES = ("consumer", "contributor", "editor", "researcher", "developer", "admin")
 MFA_ROLES = {"editor", "admin"}
@@ -77,11 +92,14 @@ class Source(Base):
     snapshot_ref: Mapped[str] = mapped_column(String(200), default="")
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     provider: Mapped[Provider | None] = relationship(back_populates="sources")
-    checks: Mapped[list[SourceCheck]] = relationship(back_populates="source", order_by="SourceCheck.checked_on")
+    checks: Mapped[list[SourceCheck]] = relationship(
+        back_populates="source", order_by="SourceCheck.checked_on"
+    )
 
 
 class SourceCheck(Base):
     """Append-only log of re-verifications of a source (resets staleness without a new tariff)."""
+
     __tablename__ = "source_checks"
     id: Mapped[int] = mapped_column(primary_key=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), index=True)
@@ -106,6 +124,7 @@ class Product(Base):
 
 class Tariff(Base):
     """A versioned price structure. New version on any change; old versions are retained."""
+
     __tablename__ = "tariffs"
     __table_args__ = (UniqueConstraint("product_id", "version"),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -131,6 +150,7 @@ class Tariff(Base):
 
 class PriceObservation(Base):
     """APPEND-ONLY. Headline price points over time (ORM guard + DB trigger forbid UPDATE/DELETE)."""
+
     __tablename__ = "price_observations"
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
@@ -162,9 +182,12 @@ def _no_delete(*_):
 
 class IndicatorInput(Base):
     """Published inputs to indicators: shares (bp), subscribers, complaints, availability, entry barriers."""
+
     __tablename__ = "indicator_inputs"
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[str] = mapped_column(String(30), index=True)  # share_bp|customers|complaints|availability|entry_barrier
+    kind: Mapped[str] = mapped_column(
+        String(30), index=True
+    )  # share_bp|customers|complaints|availability|entry_barrier
     industry: Mapped[str] = mapped_column(String(30), index=True)
     market: Mapped[str] = mapped_column(String(80), default="Kenya")
     period: Mapped[str] = mapped_column(String(20))
@@ -281,6 +304,7 @@ class ImportBatch(Base):
 
 class AuditLog(Base):
     """Hash-chained audit trail (each row hashes the previous row's hash)."""
+
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(DateTime, default=now)

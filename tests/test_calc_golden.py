@@ -1,11 +1,20 @@
 """Golden tests: every expected value below was computed by hand (see comments), not by running the code."""
+
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
 from app.calc import indicators as ind
-from app.calc.engine import METHOD_VERSION, TariffView, compare, parse_usage, recommend, stale_info, validate_params
+from app.calc.engine import (
+    METHOD_VERSION,
+    TariffView,
+    compare,
+    parse_usage,
+    recommend,
+    stale_info,
+    validate_params,
+)
 from app.calc.money import bp_of, ceil_div, fmt, mul_div_round
 from app.seed import PROVIDERS
 
@@ -18,10 +27,23 @@ def views(kind, group=None):
     for i, (slug, name, k, _cov, _svc, ver, params, sw, _el, _li, contract, grp) in enumerate(PROVIDERS):
         if k != kind or (group and grp != group):
             continue
-        out.append(TariffView(tariff_id=i + 1, version=1, product_id=i + 1, product_name=name, provider_slug=slug, provider_name=name, kind=k,
-                              currency="GBP" if k == "remittance" else "KES", params=params, contract_months=contract,
-                              early_termination_minor=200 * K if contract else 0, one_off_switching_minor=sw["one_off"],
-                              last_checked=date.fromisoformat(ver)))
+        out.append(
+            TariffView(
+                tariff_id=i + 1,
+                version=1,
+                product_id=i + 1,
+                product_name=name,
+                provider_slug=slug,
+                provider_name=name,
+                kind=k,
+                currency="GBP" if k == "remittance" else "KES",
+                params=params,
+                contract_months=contract,
+                early_termination_minor=200 * K if contract else 0,
+                one_off_switching_minor=sw["one_off"],
+                last_checked=date.fromisoformat(ver),
+            )
+        )
     return out
 
 
@@ -128,7 +150,11 @@ def test_switching_with_early_termination_fee():
     rec = recommend(compare(views("bank_account"), u, AS_OF, 60), "msingi", u)
     alts = {a["row"]["t"].provider_slug: a for a in rec["alternatives"]}
     # msingi has a 12-month contract with KES 200 exit fee: ziwa one-off 20000 -> ceil(20000/14000)=2; tegemeo 120000/24000=5
-    assert alts["ziwa"]["payback_months"] == 2 and alts["tegemeo"]["payback_months"] == 5 and alts["ziwa"]["exit_fee_minor"] == 20000
+    assert (
+        alts["ziwa"]["payback_months"] == 2
+        and alts["tegemeo"]["payback_months"] == 5
+        and alts["ziwa"]["exit_fee_minor"] == 20000
+    )
 
 
 def test_no_cheaper_alternative_and_no_current():
@@ -142,14 +168,19 @@ def test_exclude_stale_alternatives():
     u, _ = parse_usage("data_bundle", {"gb": "12"})
     cmp = compare(views("data_bundle"), u, AS_OF, 60)
     assert any(a["row"]["t"].provider_slug == "pwani" for a in recommend(cmp, "savanna", u)["alternatives"])
-    assert all(a["row"]["t"].provider_slug != "pwani" for a in recommend(cmp, "savanna", u, exclude_stale=True)["alternatives"])
+    assert all(
+        a["row"]["t"].provider_slug != "pwani"
+        for a in recommend(cmp, "savanna", u, exclude_stale=True)["alternatives"]
+    )
 
 
 def test_hhi_hand_computed():
     r = ind.hhi([5800, 3300, 900])  # 58^2 + 33^2 + 9^2 = 3364 + 1089 + 81 = 4534
     assert r["hhi"] == Decimal("4534.0") and r["complete"] and r["equal_share_hhi"] == Decimal("3333.3")
     r = ind.hhi([5000, 3000])  # 2500 + 900 = 3400 listed; remaining 20% in one firm: +400 -> 3800
-    assert r["lower_bound"] == Decimal("3400.0") and r["upper_bound"] == Decimal("3800.0") and not r["complete"]
+    assert (
+        r["lower_bound"] == Decimal("3400.0") and r["upper_bound"] == Decimal("3800.0") and not r["complete"]
+    )
     assert ind.hhi([10000])["hhi"] == Decimal("10000.0")
     assert ind.hhi([2500] * 4)["hhi"] == Decimal("2500.0")
     with pytest.raises(ValueError):
@@ -196,27 +227,43 @@ def test_reproducibility_same_inputs_same_hash_and_output():
     _, c = totals("data_bundle", {"gb": "13"})
     assert c["stamp"]["inputs_hash"] != a["stamp"]["inputs_hash"]
     u, _ = parse_usage("data_bundle", {"gb": "12"})
-    d = compare(views("data_bundle"), u, date(2026, 12, 30), 60)  # different as-of date changes staleness inputs
+    d = compare(
+        views("data_bundle"), u, date(2026, 12, 30), 60
+    )  # different as-of date changes staleness inputs
     assert d["stamp"]["inputs_hash"] != a["stamp"]["inputs_hash"]
 
 
 def test_usage_validation():
     _, err = parse_usage("data_bundle", {"gb": "0"})
-    assert "gb" in err
+    assert err and "gb" in err
     _, err = parse_usage("data_bundle", {"gb": "abc"})
-    assert "gb" in err
+    assert err and "gb" in err
     u, err = parse_usage("data_bundle", {"gb": "5", "tax_bp": "16"})
     assert not err and u["tax_bp"] == 1600 and u["horizon"] == 12
 
 
 def test_param_validation():
-    ok, err = validate_params("momo", {"send": [{"upto_minor": 100, "fee_minor": 0}], "withdraw": [{"upto_minor": 100, "fee_minor": 5}], "ussd_session_minor": 0})
+    ok, err = validate_params(
+        "momo",
+        {
+            "send": [{"upto_minor": 100, "fee_minor": 0}],
+            "withdraw": [{"upto_minor": 100, "fee_minor": 5}],
+            "ussd_session_minor": 0,
+        },
+    )
     assert ok and not err
-    _, err = validate_params("momo", {"send": [{"upto_minor": 200, "fee_minor": 0}, {"upto_minor": 100, "fee_minor": 0}], "withdraw": [{"upto_minor": 1, "fee_minor": 0}], "ussd_session_minor": 0})
-    assert "increasing" in err
+    _, err = validate_params(
+        "momo",
+        {
+            "send": [{"upto_minor": 200, "fee_minor": 0}, {"upto_minor": 100, "fee_minor": 0}],
+            "withdraw": [{"upto_minor": 1, "fee_minor": 0}],
+            "ussd_session_minor": 0,
+        },
+    )
+    assert err and "increasing" in err
     _, err = validate_params("data_bundle", {"bundles": []})
     assert err
     _, err = validate_params("nope", {})
-    assert "Unknown" in err
+    assert err and "Unknown" in err
     _, err = validate_params("electricity", {"fixed_minor": 1, "tiers": [{"upto_kwh": 10, "rate_minor": 1}]})
-    assert "open-ended" in err
+    assert err and "open-ended" in err

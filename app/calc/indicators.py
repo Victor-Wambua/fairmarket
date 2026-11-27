@@ -2,12 +2,12 @@
 
 None of these functions label any market or firm; they return numbers, bounds and confidence.
 """
+
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from typing import Any
-
 
 
 def hhi(shares_bp: list[int]) -> dict[str, Any]:
@@ -34,7 +34,9 @@ def hhi(shares_bp: list[int]) -> dict[str, Any]:
         "lower_bound": value.quantize(Decimal("0.1"), ROUND_HALF_UP),
         "upper_bound": upper.quantize(Decimal("0.1"), ROUND_HALF_UP),
         "n_firms": len(shares_bp),
-        "equal_share_hhi": (Decimal(10_000) / Decimal(len(shares_bp))).quantize(Decimal("0.1"), ROUND_HALF_UP),
+        "equal_share_hhi": (Decimal(10_000) / Decimal(len(shares_bp))).quantize(
+            Decimal("0.1"), ROUND_HALF_UP
+        ),
     }
 
 
@@ -51,17 +53,20 @@ def dispersion(values_minor: list[int]) -> dict[str, Any]:
     mean = Fraction(sum(values_minor), n)
     if mean == 0:
         raise ValueError("mean is zero")
-    var = sum((Fraction(v) - mean) ** 2 for v in values_minor) / n
+    var = sum(((Fraction(v) - mean) ** 2 for v in values_minor), Fraction(0)) / n
     sd = _isqrt_fraction(var)
     cov = sd / (Decimal(mean.numerator) / Decimal(mean.denominator))
     lo, hi = min(values_minor), max(values_minor)
     return {
         "n": n,
-        "mean_minor": (Decimal(mean.numerator) / Decimal(mean.denominator)).quantize(Decimal("0.01"), ROUND_HALF_UP),
+        "mean_minor": (Decimal(mean.numerator) / Decimal(mean.denominator)).quantize(
+            Decimal("0.01"), ROUND_HALF_UP
+        ),
         "sd_minor": sd.quantize(Decimal("0.01"), ROUND_HALF_UP),
         "cov": cov.quantize(Decimal("0.0001"), ROUND_HALF_UP),
         "cov_pct": (cov * 100).quantize(Decimal("0.1"), ROUND_HALF_UP),
-        "min_minor": lo, "max_minor": hi,
+        "min_minor": lo,
+        "max_minor": hi,
         "max_over_min": (Decimal(hi) / Decimal(lo)).quantize(Decimal("0.01"), ROUND_HALF_UP) if lo else None,
     }
 
@@ -69,7 +74,9 @@ def dispersion(values_minor: list[int]) -> dict[str, Any]:
 SWITCH_WEIGHTS = {"one_off": 40, "contract": 30, "porting": 15, "in_person": 15}
 
 
-def switching_index(one_off_minor: int, monthly_minor: int, contract_months: int, porting_free: bool, in_person: bool) -> dict[str, Any]:
+def switching_index(
+    one_off_minor: int, monthly_minor: int, contract_months: int, porting_free: bool, in_person: bool
+) -> dict[str, Any]:
     """Editorial 0-100 index; weights in SWITCH_WEIGHTS. Higher = more effort/cost to switch.
 
     one_off component: min(1, one_off / (3 x monthly)) x 40
@@ -86,24 +93,36 @@ def switching_index(one_off_minor: int, monthly_minor: int, contract_months: int
     por = 0 if porting_free else SWITCH_WEIGHTS["porting"] * 100
     inp = SWITCH_WEIGHTS["in_person"] * 100 if in_person else 0
     total_h = one + con + por + inp
-    return {"score": (Decimal(total_h) / 100).quantize(Decimal("0.1"), ROUND_HALF_UP),
-            "parts": {"one_off": one, "contract": con, "porting": por, "in_person": inp}}
+    return {
+        "score": (Decimal(total_h) / 100).quantize(Decimal("0.1"), ROUND_HALF_UP),
+        "parts": {"one_off": one, "contract": con, "porting": por, "in_person": inp},
+    }
 
 
 def complaints_per_100k(complaints: int, customers: int) -> Decimal:
     if customers <= 0 or complaints < 0:
         raise ValueError("invalid inputs")
-    return (Decimal(complaints) * Decimal(100_000) / Decimal(customers)).quantize(Decimal("0.01"), ROUND_HALF_UP)
+    return (Decimal(complaints) * Decimal(100_000) / Decimal(customers)).quantize(
+        Decimal("0.01"), ROUND_HALF_UP
+    )
 
 
-def confidence(n_points: int, n_stale: int, any_synthetic: bool, editorial: bool = False, min_n: int = 3) -> dict[str, str]:
+def confidence(
+    n_points: int, n_stale: int, any_synthetic: bool, editorial: bool = False, min_n: int = 3
+) -> dict[str, str]:
     """Confidence label. Rules documented in METHODOLOGY.md."""
     if n_points < 2:
         return {"level": "insufficient", "why": "Fewer than 2 data points: no value is computed."}
     if any_synthetic:
-        return {"level": "illustrative", "why": "Built from synthetic demonstration data; not a statement about any real market."}
+        return {
+            "level": "illustrative",
+            "why": "Built from synthetic demonstration data; not a statement about any real market.",
+        }
     if editorial:
-        return {"level": "medium" if n_stale == 0 else "low", "why": "Editorial scoring from published terms."}
+        return {
+            "level": "medium" if n_stale == 0 else "low",
+            "why": "Editorial scoring from published terms.",
+        }
     if n_points >= min_n + 1 and n_stale == 0:
         return {"level": "high", "why": f"{n_points} data points, all within the freshness window."}
     if n_points >= min_n and n_stale <= n_points // 3:

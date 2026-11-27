@@ -26,16 +26,26 @@ def test_submit_with_evidence_and_listing(client, db):
     r = submit(client, file=png_bytes())
     assert r.status_code == 200 and "FM-R-1" in r.text and "not verified" in r.text
     rep = db.scalar(select(CommunityReport))
-    assert rep.status == "pending" and rep.evidence_path and rep.price_minor == 78000 and rep.currency == "KES"
+    assert (
+        rep.status == "pending" and rep.evidence_path and rep.price_minor == 78000 and rep.currency == "KES"
+    )
     page = client.get("/community").text
     assert "Community-reported, not verified" in page and "FM-R-1" in page
 
 
 def test_validation_errors(client):
     client.login("consumer")
-    for bad, field in [({"description": "short"}, "description"), ({"price": "-5"}, "price"), ({"price": "12.345"}, "price"), ({"price": "abc"}, "price"),
-                       ({"observed_on": "2099-01-01"}, "observed_on"), ({"observed_on": "2020-01-01"}, "observed_on"), ({"provider": "nope"}, "provider"),
-                       ({"consent": ""}, "consent"), ({"description": "see http://spam.example for deals now"}, "description")]:
+    for bad, _field in [
+        ({"description": "short"}, "description"),
+        ({"price": "-5"}, "price"),
+        ({"price": "12.345"}, "price"),
+        ({"price": "abc"}, "price"),
+        ({"observed_on": "2099-01-01"}, "observed_on"),
+        ({"observed_on": "2020-01-01"}, "observed_on"),
+        ({"provider": "nope"}, "provider"),
+        ({"consent": ""}, "consent"),
+        ({"description": "see http://spam.example for deals now"}, "description"),
+    ]:
         r = submit(client, bad)
         assert r.status_code == 422, (bad, r.status_code)
 
@@ -106,18 +116,32 @@ def test_upload_strips_exif_and_trailing_payload(client, db):
     assert submit(client, file=raw, name="p.jpg", ctype="image/jpeg").status_code == 200
     rep = db.scalar(select(CommunityReport))
     stored = (Path(settings.evidence_dir) / rep.evidence_path).read_bytes()
-    assert b"SecretCameraMaker" not in stored and b"<script>" not in stored and not Image.open(io.BytesIO(stored)).getexif()
-    assert rep.evidence_path.endswith(".jpg") and len(rep.evidence_path) > 30  # random name, client filename ignored
+    assert (
+        b"SecretCameraMaker" not in stored
+        and b"<script>" not in stored
+        and not Image.open(io.BytesIO(stored)).getexif()
+    )
+    assert (
+        rep.evidence_path.endswith(".jpg") and len(rep.evidence_path) > 30
+    )  # random name, client filename ignored
 
 
 def test_evidence_is_private(make_client, db):
-    owner, other, editor = make_client().login("consumer"), make_client().login("contributor"), make_client().login("editor")
+    owner, other, editor = (
+        make_client().login("consumer"),
+        make_client().login("contributor"),
+        make_client().login("editor"),
+    )
     submit(owner, file=png_bytes())
     assert make_client().get("/staff/evidence/1", follow_redirects=False).status_code == 303
     assert other.get("/staff/evidence/1").status_code == 404
     assert owner.get("/staff/evidence/1").status_code == 200
     r = editor.get("/staff/evidence/1")
-    assert r.status_code == 200 and r.headers["content-type"] == "image/png" and "no-store" in r.headers["cache-control"]
+    assert (
+        r.status_code == 200
+        and r.headers["content-type"] == "image/png"
+        and "no-store" in r.headers["cache-control"]
+    )
     assert "/static/" not in (db.scalar(select(CommunityReport)).evidence_path or "")
 
 
@@ -135,75 +159,163 @@ def test_verification_workflow_and_provenance(make_client, db):
     assert review.status_code == 200 and "Open evidence image" in review.text
     # reason is mandatory, decision is mandatory
     assert editor.post_form("/staff/queue/1", {"decision": "verified", "reason": ""}).status_code == 422
-    assert editor.post_form("/staff/queue/1", {"decision": "", "reason": "checked against the shop poster photo"}).status_code == 422
-    assert editor.post_form("/staff/queue/1", {"decision": "verified", "reason": "Matches the receipt photo and the kiosk poster."}).status_code == 303
+    assert (
+        editor.post_form(
+            "/staff/queue/1", {"decision": "", "reason": "checked against the shop poster photo"}
+        ).status_code
+        == 422
+    )
+    assert (
+        editor.post_form(
+            "/staff/queue/1",
+            {"decision": "verified", "reason": "Matches the receipt photo and the kiosk poster."},
+        ).status_code
+        == 303
+    )
     rep = db.scalar(select(CommunityReport))
     db.refresh(rep)
     assert rep.status == "verified" and rep.reviewed_by and rep.reporter.role == "contributor"
     public = consumer.get("/community").text
-    assert "Editor-verified report" in public and "Matches the receipt photo" in public and "reviewed 2" in public
+    assert (
+        "Editor-verified report" in public
+        and "Matches the receipt photo" in public
+        and "reviewed 2" in public
+    )
     # final decisions cannot be flipped
-    assert editor.post_form("/staff/queue/1", {"decision": "rejected", "reason": "changed my mind later on"}).status_code == 422
+    assert (
+        editor.post_form(
+            "/staff/queue/1", {"decision": "rejected", "reason": "changed my mind later on"}
+        ).status_code
+        == 422
+    )
 
 
 def test_editor_cannot_review_own_report(make_client):
     ed = make_client().login("editor")
     submit(ed)
-    assert ed.post_form("/staff/queue/1", {"decision": "verified", "reason": "I trust myself completely"}).status_code == 422
+    assert (
+        ed.post_form(
+            "/staff/queue/1", {"decision": "verified", "reason": "I trust myself completely"}
+        ).status_code
+        == 422
+    )
 
 
 def test_verified_community_report_never_changes_comparisons(make_client, db):
     consumer, editor, anon = make_client().login("consumer"), make_client().login("editor"), make_client()
     before = anon.get("/compare/data/results?gb=12").text
     stamp_before = before.split("inputs hash ")[1].split("<")[0]
-    submit(consumer, {"price": "1.00", "description": "Pwani 10GB bundle KES 1 (an extreme claim)"}, file=png_bytes())
-    editor.post_form("/staff/queue/1", {"decision": "verified", "reason": "Checked evidence image thoroughly."})
+    submit(
+        consumer,
+        {"price": "1.00", "description": "Pwani 10GB bundle KES 1 (an extreme claim)"},
+        file=png_bytes(),
+    )
+    editor.post_form(
+        "/staff/queue/1", {"decision": "verified", "reason": "Checked evidence image thoroughly."}
+    )
     after = anon.get("/compare/data/results?gb=12").text
     assert after.split("inputs hash ")[1].split("<")[0] == stamp_before  # identical reproducibility hash
     assert "KES 1.00" in after and "Community reports (not included in the totals)" in after
     # the report text appears only inside the community section
     sec = after.split("Community reports (not included")[1]
-    assert "an extreme claim" in sec and "an extreme claim" not in after.split("Community reports (not included")[0]
+    assert (
+        "an extreme claim" in sec
+        and "an extreme claim" not in after.split("Community reports (not included")[0]
+    )
 
 
 def test_rejected_and_needs_evidence_states(make_client):
     consumer, editor = make_client().login("consumer"), make_client().login("editor")
     submit(consumer)
-    assert editor.post_form("/staff/queue/1", {"decision": "needs_evidence", "reason": "Please attach a screenshot."}).status_code == 303
+    assert (
+        editor.post_form(
+            "/staff/queue/1", {"decision": "needs_evidence", "reason": "Please attach a screenshot."}
+        ).status_code
+        == 303
+    )
     assert "Evidence requested" in consumer.get("/account").text
-    assert editor.post_form("/staff/queue/1", {"decision": "rejected", "reason": "Promotional price expired."}).status_code == 303
+    assert (
+        editor.post_form(
+            "/staff/queue/1", {"decision": "rejected", "reason": "Promotional price expired."}
+        ).status_code
+        == 303
+    )
     assert "Not accepted" in consumer.get("/community").text
 
 
 def test_xss_in_report_is_escaped(make_client):
     consumer = make_client().login("consumer")
-    submit(consumer, {"description": "<script>alert(1)</script><img src=x onerror=alert(2)>", "place": "<b>x</b>"})
+    submit(
+        consumer,
+        {"description": "<script>alert(1)</script><img src=x onerror=alert(2)>", "place": "<b>x</b>"},
+    )
     page = consumer.get("/community").text
-    assert "<script>alert(1)" not in page and "&lt;script&gt;" in page and "<img src=x" not in page and "<b>x</b>" not in page
+    assert (
+        "<script>alert(1)" not in page
+        and "&lt;script&gt;" in page
+        and "<img src=x" not in page
+        and "<b>x</b>" not in page
+    )
 
 
 def test_csrf_enforced(client):
     client.login("consumer")
     assert client.post("/report", data=REPORT, follow_redirects=False).status_code == 403  # no token
-    assert client.post("/report", data={**REPORT, "csrf_token": "x" * 64}, follow_redirects=False).status_code == 403
+    assert (
+        client.post("/report", data={**REPORT, "csrf_token": "x" * 64}, follow_redirects=False).status_code
+        == 403
+    )
     assert client.post("/logout", follow_redirects=False).status_code == 403
     # token from a different browser id is rejected
     other = client.csrf()[::-1]
     assert client.post("/correction", data={"csrf_token": other}, follow_redirects=False).status_code == 403
-    assert client.post("/login", data={"email": "a", "password": "b"}, follow_redirects=False).status_code == 403
+    assert (
+        client.post("/login", data={"email": "a", "password": "b"}, follow_redirects=False).status_code == 403
+    )
 
 
 def test_csrf_header_accepted(client):
-    r = client.post("/correction", data={"provider": "x"}, headers={"X-CSRF-Token": client.csrf()}, follow_redirects=False)
+    r = client.post(
+        "/correction", data={"provider": "x"}, headers={"X-CSRF-Token": client.csrf()}, follow_redirects=False
+    )
     assert r.status_code == 422
 
 
 def test_correction_flow(make_client, db):
     anon, editor = make_client(), make_client().login("editor")
-    r = anon.post_form("/correction", {"provider": "kamau", "message": "The 10 GB price page changed on 20 Nov", "source_url": "https://kamau.example.test/new"})
+    r = anon.post_form(
+        "/correction",
+        {
+            "provider": "kamau",
+            "message": "The 10 GB price page changed on 20 Nov",
+            "source_url": "https://kamau.example.test/new",
+        },
+    )
     assert r.status_code == 303
-    assert anon.post_form("/correction", {"provider": "kamau", "message": "short", "source_url": "ftp://x"}).status_code == 422
-    assert anon.post_form("/correction", {"provider": "kamau", "message": "bot message here ok", "source_url": "https://a.test/x", "website": "spam"}).status_code == 303
+    assert (
+        anon.post_form(
+            "/correction", {"provider": "kamau", "message": "short", "source_url": "ftp://x"}
+        ).status_code
+        == 422
+    )
+    assert (
+        anon.post_form(
+            "/correction",
+            {
+                "provider": "kamau",
+                "message": "bot message here ok",
+                "source_url": "https://a.test/x",
+                "website": "spam",
+            },
+        ).status_code
+        == 303
+    )
     assert "The 10 GB price page" in editor.get("/staff/corrections").text
-    assert editor.post_form("/staff/corrections/1", {"decision": "accepted", "note": "Provider states the price changed on 20 Nov 2026."}).status_code == 303
+    assert (
+        editor.post_form(
+            "/staff/corrections/1",
+            {"decision": "accepted", "note": "Provider states the price changed on 20 Nov 2026."},
+        ).status_code
+        == 303
+    )
     assert "Provider states the price changed" in anon.get("/providers/kamau").text

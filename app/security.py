@@ -1,4 +1,5 @@
 """Passwords, sessions, CSRF, TOTP, rate limiting, audit chain, upload validation."""
+
 from __future__ import annotations
 
 import hashlib
@@ -50,8 +51,14 @@ def _h(s: str) -> str:
 # ---------- sessions ----------
 def create_session(db: Session, user: User, mfa_ok: bool) -> str:
     token = secrets.token_urlsafe(32)
-    db.add(AuthSession(token_hash=_h(token), user_id=user.id, mfa_ok=mfa_ok,
-                       expires_at=now() + timedelta(hours=settings.session_hours)))
+    db.add(
+        AuthSession(
+            token_hash=_h(token),
+            user_id=user.id,
+            mfa_ok=mfa_ok,
+            expires_at=now() + timedelta(hours=settings.session_hours),
+        )
+    )
     db.commit()
     return token
 
@@ -134,8 +141,9 @@ limiter = RateLimiter()
 def enforce(key: str, limit: int, window_s: int) -> None:
     ok, _, retry = limiter.check(key, limit, window_s)
     if not ok:
-        raise HTTPException(status_code=429, detail="Too many requests. Try again later.",
-                            headers={"Retry-After": str(retry)})
+        raise HTTPException(
+            status_code=429, detail="Too many requests. Try again later.", headers={"Retry-After": str(retry)}
+        )
 
 
 def client_ip(request: Request) -> str:
@@ -143,7 +151,9 @@ def client_ip(request: Request) -> str:
 
 
 def ip_hash(request: Request) -> str:
-    return hmac.new(settings.secret_key.encode(), client_ip(request).encode(), hashlib.sha256).hexdigest()[:16]
+    return hmac.new(settings.secret_key.encode(), client_ip(request).encode(), hashlib.sha256).hexdigest()[
+        :16
+    ]
 
 
 # ---------- audit ----------
@@ -157,15 +167,26 @@ def audit(db: Session, actor: User | None, action: str, entity: str = "", **deta
     at = now().replace(microsecond=0)
     aid = actor.id if actor else None
     detail = json.loads(json.dumps(detail, default=str))
-    db.add(AuditLog(at=at, actor_id=aid, action=action, entity=entity, detail=detail, prev_hash=prev,
-                    hash=_chain_hash(prev, at.isoformat(), aid, action, entity, detail)))
+    db.add(
+        AuditLog(
+            at=at,
+            actor_id=aid,
+            action=action,
+            entity=entity,
+            detail=detail,
+            prev_hash=prev,
+            hash=_chain_hash(prev, at.isoformat(), aid, action, entity, detail),
+        )
+    )
     db.commit()
 
 
 def audit_chain_ok(db: Session) -> bool:
     prev = ""
     for r in db.scalars(select(AuditLog).order_by(AuditLog.id)):
-        if r.prev_hash != prev or r.hash != _chain_hash(prev, r.at.isoformat(), r.actor_id, r.action, r.entity, r.detail):
+        if r.prev_hash != prev or r.hash != _chain_hash(
+            prev, r.at.isoformat(), r.actor_id, r.action, r.entity, r.detail
+        ):
             return False
         prev = r.hash
     return True
@@ -200,7 +221,9 @@ def sanitize_image(data: bytes) -> tuple[bytes, str]:
             if w * h > settings.max_image_pixels:
                 raise UploadError("Image dimensions are too large.")
             im.load()
-            clean = Image.new("RGB" if fmt == "JPEG" else im.mode if im.mode in ("RGB", "RGBA", "L") else "RGBA", im.size)
+            clean = Image.new(
+                "RGB" if fmt == "JPEG" else im.mode if im.mode in ("RGB", "RGBA", "L") else "RGBA", im.size
+            )
             clean.paste(im.convert(clean.mode))
             out = io.BytesIO()
             clean.save(out, format=fmt)  # no exif= argument: metadata is not carried over

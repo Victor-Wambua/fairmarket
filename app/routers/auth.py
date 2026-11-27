@@ -9,10 +9,10 @@ import pyotp
 import segno
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
-from markupsafe import Markup
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.charts import trusted_html
 from app.config import settings
 from app.db import get_db
 from app.models import MFA_ROLES, AuthSession, CommunityReport, User, now
@@ -41,7 +41,14 @@ def _safe_next(n: str) -> str:
 
 
 def _set_auth(resp, token: str) -> None:
-    resp.set_cookie("fm_auth", token, httponly=True, samesite="lax", secure=settings.cookie_secure, max_age=settings.session_hours * 3600)
+    resp.set_cookie(
+        "fm_auth",
+        token,
+        httponly=True,
+        samesite="lax",
+        secure=settings.cookie_secure,
+        max_age=settings.session_hours * 3600,
+    )
 
 
 @router.get("/register")
@@ -50,7 +57,13 @@ def register_form(request: Request):
 
 
 @router.post("/register", dependencies=[Depends(verify_csrf)])
-def register(request: Request, email: str = Form(""), display: str = Form(""), password: str = Form(""), db: Session = Depends(get_db)):
+def register(
+    request: Request,
+    email: str = Form(""),
+    display: str = Form(""),
+    password: str = Form(""),
+    db: Session = Depends(get_db),
+):
     enforce(f"reg:{client_ip(request)}", settings.rate_register_per_hour, 3600)
     email = email.strip().lower()
     errors: dict[str, str] = {}
@@ -64,7 +77,9 @@ def register(request: Request, email: str = Form(""), display: str = Form(""), p
     if not errors and db.scalar(select(User).where(User.email == email)):
         errors["email"] = "Could not create that account. Try signing in instead."
     if errors:
-        return render(request, "register.html", code=422, values={"email": email, "display": display}, errors=errors)
+        return render(
+            request, "register.html", code=422, values={"email": email, "display": display}, errors=errors
+        )
     u = User(email=email, display=display.strip(), password_hash=hash_password(password), role="consumer")
     db.add(u)
     db.commit()
@@ -78,15 +93,33 @@ def login_form(request: Request, next: str = "/"):
 
 
 @router.post("/login", dependencies=[Depends(verify_csrf)])
-def login(request: Request, email: str = Form(""), password: str = Form(""), next: str = Form("/"), db: Session = Depends(get_db)):
+def login(
+    request: Request,
+    email: str = Form(""),
+    password: str = Form(""),
+    next: str = Form("/"),
+    db: Session = Depends(get_db),
+):
     ip = client_ip(request)
     enforce(f"login:{ip}", settings.rate_login_per_min, 60)
     email = email.strip().lower()
     u = db.scalar(select(User).where(User.email == email))
-    bad = render(request, "login.html", code=401, values={"email": email, "next": _safe_next(next)}, errors={"_": "Email or password is not correct."})
+    bad = render(
+        request,
+        "login.html",
+        code=401,
+        values={"email": email, "next": _safe_next(next)},
+        errors={"_": "Email or password is not correct."},
+    )
     if u and u.locked_until and u.locked_until > now():
         audit(db, None, "login.blocked_locked", f"user:{u.id}")
-        return render(request, "login.html", code=423, values={"email": email, "next": _safe_next(next)}, errors={"_": "This account is temporarily locked. Try again later."})
+        return render(
+            request,
+            "login.html",
+            code=423,
+            values={"email": email, "next": _safe_next(next)},
+            errors={"_": "This account is temporarily locked. Try again later."},
+        )
     ok = verify_password(u.password_hash if u else _DUMMY, password) and u is not None and u.is_active
     if not ok:
         if u:
@@ -132,7 +165,11 @@ def mfa_verify(request: Request, code: str = Form(""), db: Session = Depends(get
         audit(db, u, "mfa.failed", f"user:{u.id}")
         return render(request, "mfa.html", user=u, code=401, errors={"code": "That code is not correct."})
     db.commit()
-    s = db.scalar(select(AuthSession).where(AuthSession.token_hash == hashlib.sha256(request.cookies["fm_auth"].encode()).hexdigest()))
+    s = db.scalar(
+        select(AuthSession).where(
+            AuthSession.token_hash == hashlib.sha256(request.cookies["fm_auth"].encode()).hexdigest()
+        )
+    )
     assert s is not None
     s.mfa_ok = True
     db.commit()
@@ -153,7 +190,8 @@ def mfa_setup(request: Request, db: Session = Depends(get_db)):
     uri = pyotp.TOTP(u.totp_secret).provisioning_uri(name=u.email, issuer_name="FairMarket")
     buf = io.BytesIO()
     segno.make(uri).save(buf, kind="svg", scale=4, xmldecl=False, svgns=True, nl=False)
-    return render(request, "mfa_setup.html", user=u, secret=u.totp_secret, uri=uri, qr=Markup(buf.getvalue().decode()), errors={})
+    qr = trusted_html(buf.getvalue().decode())
+    return render(request, "mfa_setup.html", user=u, secret=u.totp_secret, uri=uri, qr=qr, errors={})
 
 
 @router.post("/mfa/setup", dependencies=[Depends(verify_csrf)])
@@ -164,10 +202,23 @@ def mfa_setup_confirm(request: Request, code: str = Form(""), db: Session = Depe
     enforce(f"mfa:{u.id}", 8, 300)
     if not check_totp(u, code.strip()):
         uri = pyotp.TOTP(u.totp_secret).provisioning_uri(name=u.email, issuer_name="FairMarket")
-        return render(request, "mfa_setup.html", user=u, code=401, secret=u.totp_secret, uri=uri, qr=Markup(""), errors={"code": "That code is not correct."})
+        return render(
+            request,
+            "mfa_setup.html",
+            user=u,
+            code=401,
+            secret=u.totp_secret,
+            uri=uri,
+            qr=trusted_html(""),
+            errors={"code": "That code is not correct."},
+        )
     u.totp_enabled = True
     db.commit()
-    s = db.scalar(select(AuthSession).where(AuthSession.token_hash == hashlib.sha256(request.cookies["fm_auth"].encode()).hexdigest()))
+    s = db.scalar(
+        select(AuthSession).where(
+            AuthSession.token_hash == hashlib.sha256(request.cookies["fm_auth"].encode()).hexdigest()
+        )
+    )
     assert s is not None
     s.mfa_ok = True
     db.commit()
@@ -188,5 +239,11 @@ def account(request: Request, db: Session = Depends(get_db)):
     u, ok = session_user(request, db)
     if not u or not ok:
         return redirect("/login?next=/account")
-    mine = list(db.scalars(select(CommunityReport).where(CommunityReport.reporter_id == u.id).order_by(CommunityReport.id.desc())))
+    mine = list(
+        db.scalars(
+            select(CommunityReport)
+            .where(CommunityReport.reporter_id == u.id)
+            .order_by(CommunityReport.id.desc())
+        )
+    )
     return render(request, "account.html", user=u, mine=mine)

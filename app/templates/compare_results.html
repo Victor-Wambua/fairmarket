@@ -18,6 +18,7 @@
   <noscript><button class="btn" type="submit">Recalculate</button></noscript>
   <button class="btn no-print" type="submit">Recalculate</button>
 </form>
+<div id="assume-error"></div>
 <div id="results-region" aria-live="polite">{% include '_results.html' %}</div>
 <p class="no-print"><a class="btn sec" href="/compare/{{ slug }}">Start over</a> <button class="btn sec" type="button" onclick="window.print()" id="print-btn">Print</button></p>
 {% endblock %}

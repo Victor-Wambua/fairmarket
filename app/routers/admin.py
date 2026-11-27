@@ -20,7 +20,19 @@ def admin_home(request: Request, db: Session = Depends(get_db), user: User = Dep
     apps = list(db.scalars(select(ApiApplication).order_by(ApiApplication.status, ApiApplication.id.desc())))
     logs = list(db.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(60)))
     keys = list(db.scalars(select(ApiKey).order_by(ApiKey.id.desc()).limit(30)))
-    return render(request, "admin.html", user=user, users=users, apps=apps, logs=logs, keys=keys, roles=ROLES, chain_ok=audit_chain_ok(db), stale_days=svc.stale_days(db), errors={})
+    return render(
+        request,
+        "admin.html",
+        user=user,
+        users=users,
+        apps=apps,
+        logs=logs,
+        keys=keys,
+        roles=ROLES,
+        chain_ok=audit_chain_ok(db),
+        stale_days=svc.stale_days(db),
+        errors={},
+    )
 
 
 @router.post("/users/{uid}/role", dependencies=[Depends(verify_csrf)])

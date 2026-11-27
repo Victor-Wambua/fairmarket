@@ -1,14 +1,23 @@
 import os
 import shutil
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 import pyotp
 import pytest
 
 _TMP = Path(tempfile.mkdtemp(prefix="fm-test-"))
-os.environ.update({"FM_ENV": "test", "FM_AS_OF": "2026-11-27", "FM_EVIDENCE_DIR": str(_TMP / "evidence"), "FM_DATABASE_URL": f"sqlite:///{_TMP}/template.db",
-                   "FM_RATE_ANON_PAGE_PER_MIN": "100000", "FM_SECRET_KEY": "test-secret-key-0123456789abcdef0123"})
+os.environ.update(
+    {
+        "FM_ENV": "test",
+        "FM_AS_OF": "2026-11-27",
+        "FM_EVIDENCE_DIR": str(_TMP / "evidence"),
+        "FM_DATABASE_URL": f"sqlite:///{_TMP}/template.db",
+        "FM_RATE_ANON_PAGE_PER_MIN": "100000",
+        "FM_SECRET_KEY": "test-secret-key-0123456789abcdef0123",
+    }
+)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -17,20 +26,23 @@ from app.security import limiter  # noqa: E402
 from app.seed import DEMO_PASSWORD, DEMO_TOTP_SECRET, seed  # noqa: E402
 
 TEMPLATE = _TMP / "template.db"
-_OFFSETS = iter([])
+_OFFSETS: Iterator[int] = iter([])
 
 
 def totp_now() -> str:
     """Next unused TOTP step (replay protection rejects reuse): offsets -1, 0, +1 within the accepted window."""
     import time
+
     return pyotp.TOTP(DEMO_TOTP_SECRET).at(time.time() + 30 * next(_OFFSETS))
 
 
 @pytest.fixture(scope="session", autouse=True)
 def _template_db():
     migrate(f"sqlite:///{TEMPLATE}")
-    from app.db import make_engine
     from sqlalchemy.orm import sessionmaker
+
+    from app.db import make_engine
+
     eng = make_engine(f"sqlite:///{TEMPLATE}")
     with sessionmaker(bind=eng)() as db:
         seed(db, demo_users=True)
@@ -57,6 +69,7 @@ def db(app):
 class Client(TestClient):
     def csrf(self) -> str:
         from app.security import csrf_token
+
         if "fm_sid" not in self.cookies:
             self.get("/")
         return csrf_token(self.cookies["fm_sid"])
@@ -89,6 +102,7 @@ def make_client(app):
         c = Client(app, base_url="https://testserver")
         made.append(c)
         return c
+
     yield mk
     for c in made:
         c.close()

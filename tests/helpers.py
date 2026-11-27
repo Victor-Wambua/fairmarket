@@ -21,4 +21,11 @@ def jpeg_with_exif() -> bytes:
     return b.getvalue()
 
 
-REPORT = dict(provider="pwani", description="10 GB bundle was KES 780 at a Nairobi kiosk", price="780", observed_on="2026-11-18", place="Nairobi", consent="yes")
+REPORT = dict(
+    provider="pwani",
+    description="10 GB bundle was KES 780 at a Nairobi kiosk",
+    price="780",
+    observed_on="2026-11-18",
+    place="Nairobi",
+    consent="yes",
+)

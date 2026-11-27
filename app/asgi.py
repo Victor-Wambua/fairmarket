@@ -2,6 +2,7 @@
 
 uvicorn app.asgi:app --port 4420
 """
+
 from pathlib import Path
 
 from app.config import settings
@@ -13,5 +14,6 @@ migrate()
 app = create_app()
 if settings.seed_demo:
     from app.seed import seed
+
     with app.state.session_factory() as _db:
         seed(_db, demo_users=settings.env != "staging")
