@@ -1,7 +1,5 @@
 # FairMarket status
-
-Phase A (design): complete, 2026-11-27. Phase B (build): not started. No backend, no real data, no deployment.
-- Design package: `design/` (brief with research, journeys, IA, wireframes, design system, screen specs, responsive, accessibility, prototype notes, design review, verification and contrast results).
-- Prototype: `design/prototype/` (port 4420 via `node tools/serve.mjs design 4420`).
-- Verification: 98/98 click-through checks, 0 console errors, 0 contrast failures (computed).
-- Outstanding: read the OECD chapter directly; legal review; operator data-sharing; screen-reader testing.
+Phase A design: complete. Phase B build: complete locally (2026-11-27), pilot build, NOT production ready, not pushed, not deployed.
+- 159 pytest tests + 8 Playwright e2e passing; coverage 92.0% overall, 92.4% critical modules; ruff, mypy, bandit clean; pip-audit no known vulnerabilities.
+- Not run: Docker build, Postgres, CI. All data synthetic. OECD 90% USSD claim unverified and unused.
+- Next: legal review, real data source agreements, screen-reader and device testing. See docs/ACCEPTANCE-REPORT.md.

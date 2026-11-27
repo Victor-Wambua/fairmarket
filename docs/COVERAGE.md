@@ -1,0 +1,2 @@
+# Coverage (pytest-cov, `uv run pytest tests --cov=app`)
+Critical business-rule modules: `app/calc/engine.py` 98%, `app/calc/indicators.py` 91%, `app/calc/money.py` 89%, `app/security.py` 94%, `app/services.py` 88%, `app/importers.py` 89%, `app/routers/api.py` 91%: **92.4% combined (936 statements, 71 missed)**. Overall `app/`: **92.0%** (excluding `app/seed.py`). Uncovered: defensive error branches, admin edge cases, `app/asgi.py` (exercised by e2e, not measured). 159 tests (unit/integration) + 8 Playwright e2e (e2e not included in coverage figure).

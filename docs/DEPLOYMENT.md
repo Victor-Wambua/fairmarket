@@ -1,0 +1,5 @@
+# Deployment (staging only; never deployed)
+**Local:** `uv sync && FM_SEED_DEMO=1 uv run uvicorn app.asgi:app --port 4420` (migrates automatically). **Env vars:** see `.env.example` (`FM_SECRET_KEY` required outside dev/test). **Migrations:** `uv run alembic upgrade head`.
+**Staging:** `Dockerfile` and `docker-compose.yml` (Postgres 16) are provided but were **NOT built or run** on the dev machine (no Docker/Postgres); the PostgreSQL trigger path is untested. Put TLS in front (reverse proxy), set `FM_COOKIE_SECURE=true`, `FM_ENV=staging` (demo accounts are then not seeded), use a single worker until the rate limiter is moved to a shared store. Health: `GET /health`.
+**Backup/recovery:** back up the database (`pg_dump` nightly, or copy the SQLite file with `sqlite3 .backup`) and the evidence directory together; test a restore before the pilot; evidence files are named by random id and referenced by `community_reports.evidence_path`. Audit hash chain can be verified from the admin page after restore.
+**Not included:** monitoring, log shipping, secrets manager, CDN.
