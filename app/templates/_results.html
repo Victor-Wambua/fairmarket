@@ -12,12 +12,14 @@
     <div class="price" data-total="{{ r.monthly_minor }}">{{ r.monthly_minor|money(r.t.currency) }}<small> / month</small></div></div>
   <div class="pill-row">{{ badge_fresh(r.stale, r.age_days) }} {{ badge_data(r.t.data_class) }}
     {% if r.t.contract_months %}<span class="badge b-info">Minimum term {{ r.t.contract_months }} months</span>{% endif %}</div>
-  <details><summary>Show the maths</summary>
-    <table class="maths"><tbody>
-    {% for ln in r.calc.lines %}<tr><td>{{ ln.label }}<br><small>{{ ln.formula }}</small></td><td>{{ ln.amount_minor|money(r.t.currency) }}</td></tr>{% endfor %}
-    <tr class="tot"><td>Total per month</td><td>{{ r.monthly_minor|money(r.t.currency) }}</td></tr></tbody></table>
+  {% if r.stale %}<p class="callout warn" role="note"><strong>Check before relying on this price.</strong> It was last checked {{ r.age_days }} days ago (limit {{ stale_days }} days) and may have changed.</p>{% endif %}
+  <table class="maths" aria-label="Total cost breakdown for {{ r.t.provider_name }}"><caption class="sr">Monthly cost breakdown</caption><tbody>
+    {% for ln in r.calc.lines %}<tr><td>{{ ln.label }}</td><td class="r num">{{ ln.amount_minor|money(r.t.currency) }}</td></tr>{% endfor %}
+    <tr class="tot"><td>Total per month</td><td class="r num">{{ r.monthly_minor|money(r.t.currency) }}</td></tr></tbody></table>
+  <p class="hint">One-off cost to switch: {{ r.one_off_minor|money(r.t.currency) }}. Over {{ usage.horizon }} months including that: <span class="num">{{ r.horizon_minor|money(r.t.currency) }}</span>.</p>
+  <details><summary>Show the formulas</summary>
+    <ul class="formulas">{% for ln in r.calc.lines %}<li>{{ ln.label }}: <span class="num">{{ ln.formula }}</span></li>{% endfor %}</ul>
     {% for n in r.calc.notes %}<p class="hint">{{ n }}</p>{% endfor %}
-    <p class="hint">One-off cost to switch: {{ r.one_off_minor|money(r.t.currency) }}. Over {{ usage.horizon }} months including that: <span class="num">{{ r.horizon_minor|money(r.t.currency) }}</span>.</p>
   </details>
   <dl class="kv"><dt>Eligibility</dt><dd>{{ r.t.eligibility or 'Not stated' }}</dd><dt>Limitations</dt><dd>{{ r.t.limitations or 'Not stated' }}</dd><dt>Switching</dt><dd>{{ r.t.switching_note or 'Not stated' }}</dd>
   <dt>Source</dt><dd><a href="{{ r.t.source_url }}" rel="noopener noreferrer nofollow">{{ r.t.source_label }}</a> (checked {{ r.t.last_checked|fmtdate }})</dd></dl>

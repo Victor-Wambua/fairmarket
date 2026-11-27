@@ -1,10 +1,11 @@
 {% extends 'base.html' %}{% from '_m.html' import field %}{% block title %}Compare {{ title }}{% endblock %}
 {% block content %}
-<div class="stepper" aria-label="Step 2 of 3"><span class="on"></span><span class="on"></span><span></span></div>
+<div class="stepper" role="img" aria-label="Step 2 of 3"><span class="on"></span><span class="on"></span><span></span></div>
 <h1>Step 2 of 3: {{ title }}</h1>
 {% if info_only %}<div class="callout">Electricity is shown for understanding only: one regulated tariff, so there is nothing to switch to.</div>{% endif %}
 {% if errors %}<div class="callout not" role="alert">Please fix the highlighted numbers.</div>{% endif %}
 <form method="get" action="/compare/{{ slug }}/results" novalidate class="card">
+  <p class="hint">Grey numbers are typical example values. Leave a box empty to use its example value; the results page shows exactly what was used, and you can change it there.</p>
   <div class="assume">
   {% for f in spec %}
     {{ field(f.name, f.label, values, errors, type="number", hint=f.hint, required=False, attrs='min="%d" max="%d" step="1" inputmode="numeric" placeholder="%d"'|format(f.min, f.max, f.default)) }}

@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% block title %}{{ title }}: results{% endblock %}
 {% block content %}
-<div class="stepper" aria-label="Step 3 of 3"><span class="on"></span><span class="on"></span><span class="on"></span></div>
+<div class="stepper" role="img" aria-label="Step 3 of 3"><span class="on"></span><span class="on"></span><span class="on"></span></div>
 <h1>Step 3 of 3: {{ title }}</h1>
 <form id="assume-form" method="get" action="/compare/{{ slug }}/results" class="card" aria-label="Assumptions">
   <h2>Your assumptions <small>(change anything: results update)</small></h2>

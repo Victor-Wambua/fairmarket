@@ -3,6 +3,7 @@
 <h1>{{ title }}</h1><p>{{ blurb }}</p>
 <form method="get" class="row"><label for="ind" class="sr">Category</label><select id="ind" name="industry">{% for k, v in industries.items() %}<option value="{{ k }}" {% if industry == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button class="btn sec sm" type="submit">Show</button></form>
 {% if key == 'hhi' %}
+ <p class="hint">Reading this: a higher number means a few providers hold more of the market. It describes how shares are split, nothing more.</p>
  {% if not r.result %}<div class="empty"><p>No published share data for this category yet, so no HHI is shown.</p></div>
  {% else %}<div class="card"><div class="price">{{ r.result.hhi }}<small> HHI (0 to 10,000), period {{ r.period }}</small></div>
  <p><span class="badge b-info">Confidence: {{ r.conf.level }}</span> <small>{{ r.conf.why }}</small></p>

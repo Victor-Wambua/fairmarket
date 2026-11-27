@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import services as svc
-from app.calc.engine import INFO_ONLY, KINDS, METHOD_VERSION, parse_usage, usage_spec
+from app.calc.engine import INFO_ONLY, KINDS, METHOD_VERSION, display_value, parse_usage, usage_spec
 from app.charts import line_chart
 from app.db import get_db
 from app.models import Provider, ResearchReport, User
@@ -236,11 +236,20 @@ def view_report(rid: int, request: Request, db: Session = Depends(get_db), user:
         raise HTTPException(404, "Report not found")
     p = rep.params
     cmp_now = svc.run_comparison(db, p["industry"], p["usage"], p.get("group"))
+    kind = p["industry"]
+    assumptions = [
+        (f["label"], display_value(kind, f["name"], p["usage"][f["name"]]))
+        for f in usage_spec(kind)
+        if f["name"] in p["usage"]
+    ]
     return render(
         request,
         "research_report.html",
         user=user,
         rep=rep,
+        category=svc.INDUSTRIES[kind][0] if kind in svc.INDUSTRIES else kind,
+        assumptions=assumptions,
+        stale_days=svc.stale_days(db),
         same=cmp_now["stamp"]["inputs_hash"] == rep.inputs_hash,
         now_hash=cmp_now["stamp"]["inputs_hash"],
     )

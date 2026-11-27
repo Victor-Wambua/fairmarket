@@ -88,7 +88,7 @@ code,pre{font-family:var(--font-num);font-size:.85rem}pre{background:var(--surfa
 .cards-grid{display:grid;gap:var(--s3)}@media(min-width:760px){.cards-grid{grid-template-columns:repeat(2,1fr)}.cards-grid.c3{grid-template-columns:repeat(3,1fr)}}
 .c-ser1{stroke:var(--chart-1)}.c-ser2{stroke:var(--chart-2);stroke-dasharray:8 4}.c-ser3{stroke:var(--chart-3);stroke-dasharray:2 4}.c-ser4{stroke:var(--chart-4);stroke-dasharray:10 3 2 3}
 .chart .ln{fill:none;stroke-width:3}.chart .dot1{fill:var(--chart-1)}.chart .dot2{fill:var(--chart-2)}.chart .dot3{fill:var(--chart-3)}.chart .dot4{fill:var(--chart-4)}
-.chart .sh{fill:var(--chart-1)}
+.chart .sh,.sh{fill:var(--chart-1)}.top nav a{white-space:nowrap}.maths .r{text-align:right}.formulas{margin:var(--s2) 0;padding-left:var(--s5)}
 .legend{display:flex;gap:var(--s3);flex-wrap:wrap;margin:6px 0}
 .flash{padding:var(--s3);border-radius:var(--r-sm);margin-bottom:var(--s3);border-left:6px solid var(--verified);background:var(--verified-bg)}
 .flash.error{border-color:var(--danger);background:var(--danger-bg)}
@@ -101,7 +101,7 @@ code,pre{font-family:var(--font-num);font-size:.85rem}pre{background:var(--surfa
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:4px var(--s3)}.kv dt{font-weight:700}.kv dd{margin:0}
 .rank{font-size:.8rem;font-weight:700;color:var(--brand-text)}
 .sticky-total{position:sticky;top:64px}
-@media print{header.top,.tabbar,.sim,.syn-banner,.no-print,.sidebar,footer{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;break-inside:avoid}}
+@media print{header.top,.tabbar,.sim,.no-print,.sidebar,footer{display:none!important}body{background:#fff;color:#000}.syn-banner{background:#fff;color:#000;border:2px solid #000;margin-bottom:8px}.callout{border:1px solid #000}a[href^=http]:after{content:" (" attr(href) ")";font-size:.8em;word-break:break-all}.card{box-shadow:none;break-inside:avoid}}
 footer.site{border-top:1px solid var(--line);padding:var(--s4);text-align:center;color:var(--ink-2);font-size:.85rem;margin-bottom:64px}
 @media(min-width:760px){footer.site{margin-bottom:0}}
 .sw-lg{display:inline-block;width:12px;height:12px;border-radius:3px}
