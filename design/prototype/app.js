@@ -40,13 +40,13 @@ function shell(body, cur, staff) {
 }
 // ---------- charts ----------
 function lineChart(series, months, unit, title) {
-  const W = 640, H = 260, m = { l: 48, r: 16, t: 16, b: 28 };
+  const W = 420, H = 260, m = { l: 48, r: 16, t: 16, b: 28 };
   const all = series.flatMap(s => s.data), lo = Math.min(...all) * 0.9, hi = Math.max(...all) * 1.08 || 1, rng = hi - lo || 1;
   const x = i => m.l + i * (W - m.l - m.r) / (months.length - 1), y = v => H - m.b - (v - lo) / rng * (H - m.t - m.b);
   const cols = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'], dash = ['', '6 4', '2 3', '10 3 2 3'];
   let g = '';
   for (let i = 0; i <= 4; i++) { const v = lo + rng * i / 4, yy = y(v); g += `<line class="gr" x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}"/><text x="${m.l - 6}" y="${yy + 4}" text-anchor="end">${unit === '%' ? v.toFixed(1) : Math.round(v)}</text>`; }
-  months.forEach((mo, i) => { if (i % 2 === 0 || months.length < 8) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${mo}</text>`; });
+  months.forEach((mo, i) => { if (i % 3 === 0 || months.length < 8) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${mo}</text>`; });
   const lines = series.map((s, k) => `<polyline fill="none" stroke="${cols[k % 4]}" stroke-width="3" stroke-dasharray="${dash[k % 4]}" points="${s.data.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>${s.data.map((v, i) => i && v !== s.data[i - 1] ? `<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="${cols[k % 4]}" stroke="var(--surface)" stroke-width="2"/>` : '').join('')}`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: line chart, table below"><line class="ax" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}"/><line class="ax" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>${g}${lines}</svg>
   <div class="row" style="margin:6px 0">${series.map((s, k) => `<span class="row" style="gap:4px"><svg width="28" height="10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" stroke="${cols[k % 4]}" stroke-width="3" stroke-dasharray="${dash[k % 4]}"/></svg>${esc(s.label)}</span>`).join('')}</div>`;
@@ -249,6 +249,7 @@ function wire(a, b, c) {
     if (!fieldErr('le', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) ? '' : 'Enter a valid email address.')) ok = false; if (!fieldErr('lp', pw.length >= 8 ? '' : 'Password must be at least 8 characters.')) ok = false; if (!ok) return;
     const role = Object.keys(ROLES).find(r => em.startsWith(r + '@')); if (!role || pw !== 'correct-horse') return fieldErr('lp', 'Email and password don’t match.');
     S.mfa = role; route(); $('#mc').focus(); });
+  if (a === 's' && (!S.role || $('h1')?.textContent === 'No access')) return;
   if (a === 's' && b === 'queue') {
     $('#qf').addEventListener('change', e => { S.qf = e.target.value; route(); }); $('#qs').addEventListener('input', e => { S.qs = e.target.value; const p = e.target.selectionStart; route(); const n = $('#qs'); n.focus(); n.setSelectionRange(p, p); });
     $$('[data-review]').forEach(btn => btn.addEventListener('click', () => reviewDlg(btn.dataset.review)));

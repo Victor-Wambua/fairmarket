@@ -81,3 +81,5 @@ code,pre{font-family:var(--font-num);font-size:.85rem}pre{background:var(--surfa
  .sidebar a[aria-current=page]{background:var(--brand-soft);color:var(--brand-text)}
 }
 @media(min-width:760px){.mnav{display:none}}
+.btn{white-space:nowrap}.top-in{gap:var(--s2)}.logo{font-size:1.05rem}
+.chart text{font-size:13px}
