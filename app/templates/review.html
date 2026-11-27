@@ -1,0 +1,16 @@
+{% extends 'staff_base.html' %}{% from '_m.html' import badge_report %}{% block title %}Review {{ r.ref }}{% endblock %}
+{% block staff %}<h1>Review {{ r.ref }}</h1>
+<div class="card community"><div class="row between"><strong>{{ r.provider.name }}</strong>{{ badge_report(r.status) }}</div><p>{{ r.description }}</p>
+<p class="num">{{ r.price_minor|money(r.currency) }} &middot; seen {{ r.observed_on }} &middot; {{ r.place }} &middot; {{ r.reporter_label }}</p>
+{% if r.evidence_path %}<p><a href="/staff/evidence/{{ r.id }}" target="_blank" rel="noopener">Open evidence image</a> <span class="hint">sha256 {{ r.evidence_sha256[:16] }}...</span></p>{% else %}<p class="callout warn">No evidence attached.</p>{% endif %}
+{% if dup %}<p class="callout">Looks similar to <a href="/staff/queue/{{ dup.id }}">{{ dup.ref }}</a> ({{ dup.status }}).</p>{% endif %}</div>
+{% if tariffs %}<div class="card"><h2>Published tariff to check against</h2>{% for t in tariffs %}<p><a href="{{ t.source_url }}" rel="noopener noreferrer nofollow">{{ t.source_label }}</a> checked {{ t.last_checked|fmtdate }}</p><pre>{{ t.params }}</pre>{% endfor %}</div>{% endif %}
+{% if r.status in ('pending','needs_evidence') %}
+{% if errors.get('_') %}<div class="callout not" role="alert">{{ errors['_'] }}</div>{% endif %}
+<form method="post" action="/staff/queue/{{ r.id }}" class="card" novalidate><input type="hidden" name="csrf_token" value="{{ csrf }}">
+<fieldset class="field{% if errors.decision %} bad{% endif %}"><legend class="lbl">Decision</legend>
+{% for v, l in (('verified','Confirm: I checked this against evidence or a source'),('needs_evidence','Ask for evidence'),('rejected','Not accepted'),('duplicate','Duplicate')) %}<label><input type="radio" name="decision" value="{{ v }}"> {{ l }}</label>{% endfor %}<div class="err" role="alert">{{ errors.get('decision','') }}</div></fieldset>
+<div class="field{% if errors.reason %} bad{% endif %}"><label for="reason">How you checked, or why (published with the decision)</label><textarea id="reason" name="reason" maxlength="400"></textarea><div class="err" role="alert">{{ errors.get('reason','') }}</div></div>
+<p class="hint">A verified report stays a labelled community report with provenance. It does not change any price or total; update the tariff with a sourced entry if the published price changed.</p>
+<button class="btn" type="submit">Record decision</button></form>
+{% else %}<div class="card"><p>Decision: {{ r.status }}. {{ r.reason }}</p></div>{% endif %}{% endblock %}

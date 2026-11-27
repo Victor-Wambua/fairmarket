@@ -1,0 +1,12 @@
+{% extends 'staff_base.html' %}{% from '_m.html' import field %}{% block title %}Add provider{% endblock %}
+{% block staff %}<h1>Add provider (curated entry)</h1>
+<p>A source link and retrieval date are required. Do not enter data from sites whose terms forbid copying, and do not use automated scraping.</p>
+<form method="post" action="/staff/providers/new" class="card" novalidate><input type="hidden" name="csrf_token" value="{{ csrf }}">
+{{ field('name','Provider name', values, errors) }}{{ field('slug','Slug (lowercase, hyphens)', values, errors) }}
+<div class="field{% if errors.industry %} bad{% endif %}"><label for="f-industry">Category</label><select id="f-industry" name="industry">{% for k, v in kinds.items() %}<option value="{{ k }}" {% if values.get('industry') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><div class="err" role="alert">{{ errors.get('industry','') }}</div></div>
+{{ field('coverage','Coverage', values, errors, required=False) }}{{ field('website','Website', values, errors, required=False) }}{{ field('services','Services (comma separated)', values, errors, required=False) }}
+{{ field('product_name','Product name (optional)', values, errors, required=False) }}
+<div class="field"><label for="f-currency">Currency</label><select id="f-currency" name="currency"><option>KES</option><option>GBP</option><option>USD</option></select></div>
+{{ field('group','Equivalence group (products compared together)', values, errors, required=False) }}
+<h2>Source</h2>{{ field('source_label','Source description', values, errors) }}{{ field('source_url','Source URL', values, errors, type='url') }}{{ field('retrieved_on','Retrieval date', values, errors, type='date') }}{{ field('licence_note','Licence / terms note (where known)', values, errors, required=False) }}
+<button class="btn" type="submit">Create provider</button></form>{% endblock %}

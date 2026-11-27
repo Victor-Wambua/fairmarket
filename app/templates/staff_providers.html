@@ -1,0 +1,3 @@
+{% extends 'staff_base.html' %}{% block title %}Providers{% endblock %}
+{% block staff %}<h1>Providers and tariffs</h1><p><a class="btn" href="/staff/providers/new">Add provider</a> <a class="btn sec" href="/staff/tariffs/new">Add tariff version</a></p>
+<div class="tw"><table><thead><tr><th>Provider</th><th>Category</th><th>Class</th><th>Last verification</th></tr></thead><tbody>{% for p in rows %}<tr><td><a href="/providers/{{ p.slug }}">{{ p.name }}</a></td><td>{{ p.industry }}</td><td>{{ class_label(p.data_class) }}</td><td>{{ lv[p.id]|fmtdate }}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

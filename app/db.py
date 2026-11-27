@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 
+from fastapi import Request
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -24,8 +25,8 @@ engine = make_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False, future=True)
 
 
-def get_db() -> Iterator[Session]:
-    db = SessionLocal()
+def get_db(request: Request) -> Iterator[Session]:
+    db = request.app.state.session_factory()
     try:
         yield db
     finally:

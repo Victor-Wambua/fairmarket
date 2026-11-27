@@ -1,0 +1,6 @@
+{% extends 'staff_base.html' %}{% from '_m.html' import badge_report %}{% block title %}Verification queue{% endblock %}
+{% block staff %}<h1>Verification queue</h1>
+<form method="get" class="row"><label class="sr" for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="Provider, text or FM-R-n" type="search"><label class="sr" for="s">Status</label><select id="s" name="status">{% for k, v in (('open','Open'),('verified','Verified'),('rejected','Rejected'),('duplicate','Duplicate'),('all','All')) %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button class="btn sm" type="submit">Filter</button></form>
+<div class="tw"><table><thead><tr><th>Ref</th><th>Provider</th><th>Report</th><th>Evidence</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.ref }}</td><td>{{ r.provider.name }}</td><td>{{ r.description[:90] }}</td><td>{{ 'yes' if r.evidence_path else 'none' }}{% if r.possible_duplicate_of %} <span class="badge b-info">possible duplicate of FM-R-{{ r.possible_duplicate_of }}</span>{% endif %}</td><td>{{ badge_report(r.status) }}</td><td><a class="btn sm sec" href="/staff/queue/{{ r.id }}">Review</a></td></tr>
+{% else %}<tr><td colspan="6"><div class="empty">Nothing in this view.</div></td></tr>{% endfor %}</tbody></table></div>{% endblock %}

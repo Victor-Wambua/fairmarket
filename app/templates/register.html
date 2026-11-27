@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from '_m.html' import field %}{% block title %}Create account{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p>An account lets you report prices and apply for API access. We store your email and a password hash only.</p>
+<form method="post" action="/register" class="card" novalidate><input type="hidden" name="csrf_token" value="{{ csrf }}">
+{{ field('email','Email', values, errors, type='email', attrs='autocomplete="username"') }}
+{{ field('display','Name (optional, never shown publicly)', values, errors, required=False) }}
+{{ field('password','Password (10+ characters)', values, errors, type='password', attrs='autocomplete="new-password" minlength="10"') }}
+<button class="btn" type="submit">Create account</button></form>
+{% endblock %}

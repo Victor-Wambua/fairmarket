@@ -1,0 +1,7 @@
+{% extends 'staff_base.html' %}{% block title %}Corrections{% endblock %}
+{% block staff %}<h1>Correction requests</h1>
+{% for c in rows %}<article class="card"><h2>{{ c.provider.name }} <small>({{ c.status }})</small></h2><p>{{ c.message }}</p><p><a href="{{ c.source_url }}" rel="noopener noreferrer nofollow">{{ c.source_url }}</a></p>
+{% if c.status == 'open' %}{% if errors.get(c.id) %}<div class="callout not" role="alert">{{ errors[c.id] }}</div>{% endif %}
+<form method="post" action="/staff/corrections/{{ c.id }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><div class="field"><label for="n{{ c.id }}">Note to publish beside the price</label><input id="n{{ c.id }}" name="note"></div>
+<button class="btn sm" name="decision" value="accepted">Accept and publish note</button> <button class="btn sm sec" name="decision" value="declined">Decline</button></form>{% else %}<p class="hint">Published note: {{ c.published_note }}</p>{% endif %}</article>
+{% else %}<div class="empty">No correction requests.</div>{% endfor %}{% endblock %}

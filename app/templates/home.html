@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}Compare what services really cost{% endblock %}
+{% block content %}
+<section class="hero"><h1>What will it really cost you each month?</h1>
+<p>Compare mobile data, mobile-money fees, bank charges and money transfers with fees and tax added up. Every price shows its source and the date it was checked.</p>
+<a class="btn tag" href="/compare">Compare in 3 steps</a></section>
+<h2>Pick a category</h2>
+<div class="cards-grid c3">
+{% for kind, v in industries.items() %}<a class="card" href="/compare/{{ slugs[kind] }}" aria-label="Compare {{ v[0] }}"><h3>{{ v[0] }}</h3><p class="muted">{{ v[1] }}</p></a>{% endfor %}
+</div>
+<h2>Why you can trust the numbers</h2>
+<div class="cards-grid c3">
+<div class="card"><h3>Sources and dates</h3><p>Prices come from published tariffs entered by editors with a source link and a retrieval date. Prices not re-checked within the stale window are marked.</p></div>
+<div class="card"><h3>Show the maths</h3><p>Totals use whole minor units and every line is shown. You can change any assumption and watch the totals recalculate.</p></div>
+<div class="card community"><h3>Community reports, kept apart</h3><p>Prices reported by people are labelled, reviewed by editors and never mixed into the verified totals.</p></div>
+</div>
+<p class="muted">{{ n_prov }} providers listed. <a href="/indicators">Competition indicators</a> publish their methods and what they do not show. FairMarket does not rank providers as best or worst and makes no allegations about any company.</p>
+{% endblock %}

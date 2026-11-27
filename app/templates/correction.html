@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_m.html' import field %}{% block title %}Request a correction{% endblock %}
+{% block content %}
+<h1>Request a correction</h1>
+<p>Providers and anyone else can ask us to correct a price or fact. Include a published source. An editor reviews each request and any accepted note is published beside the price.</p>
+<form method="post" action="/correction" class="card" novalidate><input type="hidden" name="csrf_token" value="{{ csrf }}">
+<div class="field{% if errors.provider %} bad{% endif %}"><label for="f-provider">Provider</label><select id="f-provider" name="provider" required><option value="">Choose...</option>{% for p in providers %}<option value="{{ p.slug }}" {% if values.get('provider') == p.slug %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select><div class="err" role="alert">{{ errors.get('provider','') }}</div></div>
+<div class="field{% if errors.message %} bad{% endif %}"><label for="f-message">What is wrong?</label><textarea id="f-message" name="message" required>{{ values.get('message','') }}</textarea><div class="err" role="alert">{{ errors.get('message','') }}</div></div>
+{{ field('source_url','Link to the published source', values, errors, type='url') }}
+{{ field('contact_email','Contact email (optional)', values, errors, type='email', required=False) }}
+<div class="field" hidden aria-hidden="true"><label for="f-website">Leave empty</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
+<button class="btn" type="submit">Send request</button></form>
+{% endblock %}

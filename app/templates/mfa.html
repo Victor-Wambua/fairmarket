@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% from '_m.html' import field %}{% block title %}Two-step sign-in{% endblock %}
+{% block content %}<h1>Enter your authenticator code</h1>
+<form method="post" action="/mfa" class="card" novalidate><input type="hidden" name="csrf_token" value="{{ csrf }}">
+{{ field('code','6-digit code', {}, errors, attrs='inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') }}
+<button class="btn" type="submit">Verify</button></form>{% endblock %}

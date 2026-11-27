@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block title %}{{ title }}: results{% endblock %}
+{% block content %}
+<div class="stepper" aria-label="Step 3 of 3"><span class="on"></span><span class="on"></span><span class="on"></span></div>
+<h1>Step 3 of 3: {{ title }}</h1>
+<form id="assume-form" method="get" action="/compare/{{ slug }}/results" class="card" aria-label="Assumptions">
+  <h2>Your assumptions <small>(change anything: results update)</small></h2>
+  <div class="assume">
+  {% for f in spec %}
+    <div class="field"><label for="a-{{ f.name }}">{{ f.label }}</label>
+    <input id="a-{{ f.name }}" name="{{ f.name }}" type="number" inputmode="numeric" min="{{ f.min }}" max="{{ f.max }}" step="1" value="{{ q.get(f.name, f.default) }}"></div>
+  {% endfor %}
+  </div>
+  {% if not info_only %}
+  <div class="field"><label for="a-current">Your current provider</label><select id="a-current" name="current"><option value="">None selected</option>{% for r in cmp.rows %}<option value="{{ r.t.provider_slug }}" {% if current == r.t.provider_slug %}selected{% endif %}>{{ r.t.provider_name }}</option>{% endfor %}</select></div>
+  <div class="field"><label><input type="checkbox" name="exclude_stale" value="1" {% if exclude_stale %}checked{% endif %}> Hide stale prices from switching suggestions</label></div>
+  {% endif %}
+  {% if cmp.group %}<input type="hidden" name="group" value="{{ cmp.group }}">{% endif %}
+  <noscript><button class="btn" type="submit">Recalculate</button></noscript>
+  <button class="btn no-print" type="submit">Recalculate</button>
+</form>
+<div id="results-region" aria-live="polite">{% include '_results.html' %}</div>
+<p class="no-print"><a class="btn sec" href="/compare/{{ slug }}">Start over</a> <button class="btn sec" type="button" onclick="window.print()" id="print-btn">Print</button></p>
+{% endblock %}

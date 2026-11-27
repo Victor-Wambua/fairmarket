@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% from '_m.html' import badge_data, badge_fresh, stamp %}{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1><p>{{ blurb }}</p>
+<form method="get" class="row"><label for="ind" class="sr">Category</label><select id="ind" name="industry">{% for k, v in industries.items() %}<option value="{{ k }}" {% if industry == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button class="btn sec sm" type="submit">Show</button></form>
+{% if key == 'hhi' %}
+ {% if not r.result %}<div class="empty"><p>No published share data for this category yet, so no HHI is shown.</p></div>
+ {% else %}<div class="card"><div class="price">{{ r.result.hhi }}<small> HHI (0 to 10,000), period {{ r.period }}</small></div>
+ <p><span class="badge b-info">Confidence: {{ r.conf.level }}</span> <small>{{ r.conf.why }}</small></p>
+ {{ chart }}
+ <div class="tw"><table><thead><tr><th>Provider</th><th class="r">Share</th><th>Source</th><th>Retrieved</th><th>Class</th></tr></thead><tbody>{% for x in r.rows %}<tr><td>{{ x.provider.name if x.provider else '?' }}</td><td class="r num">{{ x.value|bp }}</td><td><a href="{{ x.source.url }}" rel="noopener noreferrer nofollow">{{ x.source.label }}</a></td><td>{{ x.source.retrieved_on }}</td><td>{{ class_label(x.data_class) }}</td></tr>{% endfor %}</tbody></table></div>
+ <details open><summary>Show the maths</summary><p class="num">HHI = sum of (share in percentage points)&sup2; = {{ r.result.sum_squares_bp }} / 10,000 = {{ r.result.hhi }}. For {{ r.result.n_firms }} equal-sized firms the HHI would be {{ r.result.equal_share_hhi }}.</p>
+ {% if not r.result.complete %}<p class="callout warn">Listed shares cover {{ r.result.coverage_bp|bp }}. The listed-only HHI is a lower bound ({{ r.result.lower_bound }}); if all remaining share were held by one firm it would be {{ r.result.upper_bound }}.</p>{% endif %}</details>
+ <div class="callout">FairMarket shows the raw HHI and does not label markets as "concentrated" or "competitive". Threshold bands differ between agencies and have changed over time, and FairMarket has not verified an authority's current bands against the primary text. See the methodology page.</div></div>{% endif %}
+{% elif key == 'dispersion' %}
+ {% if not r.result %}<div class="empty"><p>Fewer than 2 comparable providers: no dispersion is computed.</p></div>
+ {% else %}<div class="card"><div class="price">{{ r.result.cov_pct }}%<small> coefficient of variation</small></div>
+ <p><span class="badge b-info">Confidence: {{ r.conf.level }}</span> <small>{{ r.conf.why }}</small></p>
+ <div class="tw"><table><thead><tr><th>Provider</th><th class="r">Monthly total (default usage)</th><th>Freshness</th></tr></thead><tbody>{% for x in r.cmp.rows %}<tr><td>{{ x.t.provider_name }}</td><td class="r num">{{ x.monthly_minor|money(x.t.currency) }}</td><td>{{ badge_fresh(x.stale, x.age_days) }}</td></tr>{% endfor %}</tbody></table></div>
+ <details open><summary>Show the maths</summary><p class="num">n = {{ r.result.n }}; mean = {{ r.result.mean_minor }} minor units; population standard deviation = {{ r.result.sd_minor }}; CoV = sd / mean = {{ r.result.cov }} ({{ r.result.cov_pct }}%). Highest / lowest = {{ r.result.max_over_min }}.</p></details>
+ {{ stamp(r.cmp.stamp) }}</div>{% endif %}
+{% elif key == 'switching' %}
+ <div class="card"><p><span class="badge b-info">Confidence: {{ r.conf.level }}</span> <small>{{ r.conf.why }}</small></p>
+ <div class="tw"><table><thead><tr><th>Provider</th><th class="r">Index (0-100)</th><th>One-off</th><th>Contract</th><th>Number/account transfer free</th><th>In person needed</th></tr></thead><tbody>{% for o in r.entries %}<tr><td>{{ o.row.t.provider_name }}</td><td class="r num">{{ o.idx.score }}</td><td class="num">{{ o.row.t.one_off_switching_minor|money(o.row.t.currency) }}</td><td>{{ o.row.t.contract_months }} months</td><td>{{ 'yes' if o.porting_free else 'no' }}</td><td>{{ 'yes' if o.in_person else 'no' }}</td></tr>{% else %}<tr><td colspan="6">No data.</td></tr>{% endfor %}</tbody></table></div>
+ <details open><summary>Show the maths</summary><p>Index = {{ weights.one_off }} x min(1, one-off / (3 x monthly total)) + {{ weights.contract }} x min(contract months, 24) / 24 + {{ weights.porting }} (if transfer is not free) + {{ weights.in_person }} (if a visit is required). The weights are an editorial choice, published here.</p></details></div>
+{% elif key == 'complaints' %}
+ {% if not r.rows %}<div class="empty"><p>No published complaint statistics for this category.</p></div>{% else %}
+ <div class="card"><p><span class="badge b-info">Confidence: {{ r.conf.level }}</span> <small>{{ r.conf.why }}</small></p>
+ <div class="tw"><table><thead><tr><th>Provider</th><th class="r">Complaints</th><th class="r">Customers (thousand)</th><th class="r">Per 100,000 customers</th><th>Period</th><th>Source</th></tr></thead><tbody>{% for x in r.rows %}<tr><td>{{ x.provider.name }}</td><td class="r num">{{ x.complaints }}</td><td class="r num">{{ x.customers_k if x.customers_k is not none else 'n/a' }}</td><td class="r num">{{ x.rate if x.rate is not none else 'n/a' }}</td><td>{{ x.period }}</td><td><a href="{{ x.src.url }}" rel="noopener noreferrer nofollow">source</a></td></tr>{% endfor %}</tbody></table></div>
+ <details open><summary>Show the maths</summary><p class="num">rate = complaints x 100,000 / (customers in thousands x 1,000), rounded to 2 decimals.</p></details></div>{% endif %}
+{% else %}
+ {% if not items %}<div class="empty"><p>Nothing recorded with a source for this category yet.</p></div>{% else %}
+ <div class="card"><div class="tw"><table><thead><tr><th>Provider</th><th>Value / note</th><th>Period</th><th>Source</th><th>Class</th></tr></thead><tbody>{% for x in items %}<tr><td>{{ x.provider.name if x.provider else 'Market-wide' }}</td><td>{% if x.value is not none %}<span class="num">{{ x.value }}</span> {{ x.unit }}{% endif %} {{ x.note }}</td><td>{{ x.period }}</td><td><a href="{{ x.source.url }}" rel="noopener noreferrer nofollow">{{ x.source.label }}</a> ({{ x.source.retrieved_on }})</td><td>{{ class_label(x.data_class) }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% endif %}
+<div class="callout not"><strong>What this does NOT show.</strong>
+{% if key == 'hhi' %} It does not show whether any firm acted unlawfully, whether prices are fair, or how contestable the market is. Shares depend on how the market is defined and on who published them and when.
+{% elif key == 'dispersion' %} Price differences can reflect coverage, speed, quality or contract terms, which are not in the total. It does not show that any price is too high.
+{% elif key == 'switching' %} It is an editorial score from published terms. It does not capture personal effort, loyalty offers or unpublished fees.
+{% elif key == 'complaints' %} Complaint counts depend on how easy it is to complain and how each body records complaints. They are not comparable across sources and do not show fault.
+{% elif key == 'availability' %} Coverage figures are as stated by the source and may use different definitions; they do not measure service quality.
+{% else %} Only barriers documented in the cited source are listed; absence of a barrier here does not mean none exists. Nothing here is scored.{% endif %}
+Read the <a href="/methodology">methodology</a>. Method version {{ method_version }}.</div>
+{% endblock %}

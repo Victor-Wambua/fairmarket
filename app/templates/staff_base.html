@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="layout">
+  <aside class="sidebar" aria-label="Staff">
+    {% if user.role in ('editor','admin') %}<a href="/staff/queue" {% if path.startswith('/staff/queue') %}aria-current="page"{% endif %}>Verification queue</a>
+    <a href="/staff/sources" {% if path.startswith('/staff/sources') %}aria-current="page"{% endif %}>Source registry</a>
+    <a href="/staff/providers" {% if path.startswith('/staff/providers') or path.startswith('/staff/tariffs') %}aria-current="page"{% endif %}>Providers and tariffs</a>
+    <a href="/staff/import" {% if path.startswith('/staff/import') %}aria-current="page"{% endif %}>Imports</a>
+    <a href="/staff/corrections" {% if path.startswith('/staff/corrections') %}aria-current="page"{% endif %}>Corrections</a>{% endif %}
+    {% if user.role in ('researcher','admin') %}<a href="/research" {% if path.startswith('/research') %}aria-current="page"{% endif %}>Research dashboard</a>{% endif %}
+    <a href="/developer" {% if path.startswith('/developer') %}aria-current="page"{% endif %}>API keys</a>
+    {% if user.role == 'admin' %}<a href="/admin" {% if path.startswith('/admin') %}aria-current="page"{% endif %}>Users and audit</a>{% endif %}
+  </aside>
+  <div>{% block staff %}{% endblock %}</div>
+</div>
+{% endblock %}

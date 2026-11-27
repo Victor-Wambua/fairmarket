@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_m.html' import badge_fresh, badge_data %}{% block title %}Providers{% endblock %}
+{% block content %}
+<h1>Provider directory</h1>
+<form method="get" class="card" role="search"><div class="assume">
+ <div class="field"><label for="q">Search</label><input id="q" name="q" value="{{ q }}" type="search" placeholder="Name, service or coverage"></div>
+ <div class="field"><label for="ind">Category</label><select id="ind" name="industry"><option value="">All</option>{% for k, v in industries.items() %}<option value="{{ k }}" {% if industry == k %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></div></div>
+ <button class="btn" type="submit">Filter</button> <a class="btn sec" href="/providers">Clear filters</a></form>
+<p role="status">{{ items|length }} provider{{ '' if items|length == 1 else 's' }} found.</p>
+{% if not items %}<div class="empty"><p>No providers match. Try clearing the filters.</p></div>{% endif %}
+<div class="cards-grid">
+{% for p, lv in items %}{% set age = (as_of - lv).days if lv else none %}
+<article class="card"><h2><a href="/providers/{{ p.slug }}">{{ p.name }}</a></h2>
+<p class="muted">{{ industries[p.industry][0] }} &middot; {{ p.coverage }}</p>
+<p>{{ p.services|join(', ') }}</p>
+<div class="pill-row">{{ badge_fresh(age is none or age > stale_days, age) }} {{ badge_data(p.data_class) }}</div>
+<p class="hint">Last verification: {{ lv|fmtdate }}</p></article>
+{% endfor %}</div>
+{% endblock %}

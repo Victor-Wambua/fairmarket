@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% block title %}{{ rep.title }}{% endblock %}
+{% block content %}
+{% set s = rep.snapshot %}
+<h1>{{ rep.title }}</h1>
+<p class="muted">Generated {{ rep.created_at }} UTC by a FairMarket researcher account. Category: {{ s.kind }}. Pilot build: not production.</p>
+<p class="no-print"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button> <a class="btn sec" href="/research">Back</a></p>
+<div class="card"><h2>Reproducibility</h2><p class="stamp">Method {{ rep.method_version }} &middot; inputs hash {{ rep.inputs_hash }}</p>
+<p>{% if same %}<span class="badge b-verified">&#10003; Re-running the comparison today gives the same inputs hash.</span>{% else %}<span class="badge b-stale">&#9888; Underlying data have changed since this report: today's hash is {{ now_hash[:16] }}... This report remains a faithful snapshot.</span>{% endif %}</p>
+<p>Usage assumptions: {% for k, v in s.usage.items() %}<span class="num">{{ k }}={{ v }}</span>{{ '; ' if not loop.last }}{% endfor %}</p></div>
+<div class="card"><h2>Comparison</h2><div class="tw"><table><thead><tr><th>Provider</th><th class="r">Monthly total</th><th>Currency</th><th>Last checked</th><th>Stale</th><th>Class</th></tr></thead><tbody>{% for r in s.rows %}<tr><td>{{ r.provider }}</td><td class="r num">{{ r.total_display }}</td><td>{{ r.currency }}</td><td>{{ r.last_checked }}</td><td>{{ 'yes' if r.stale else 'no' }}</td><td>{{ class_label(r.data_class) }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% if s.indicators %}<div class="card"><h2>Indicators</h2><ul>{% if s.indicators.hhi %}<li>HHI {{ s.indicators.hhi.hhi }} ({{ s.indicators.hhi.period }}, confidence {{ s.indicators.hhi.confidence }}). A number only: no finding about any firm.</li>{% endif %}{% if s.indicators.dispersion %}<li>Price dispersion CoV {{ s.indicators.dispersion.cov_pct }}% over {{ s.indicators.dispersion.n }} providers (confidence {{ s.indicators.dispersion.confidence }}).</li>{% endif %}</ul></div>{% endif %}
+<div class="card"><h2>Sources</h2><ol>{% for src in s.sources %}<li>{{ src.provider }}: <a href="{{ src.url }}" rel="noopener noreferrer nofollow">{{ src.label }}</a>, {{ src.url }} (checked {{ src.last_checked }}; {{ class_label(src.data_class) }}; licence note: {{ src.licence or 'none recorded' }})</li>{% endfor %}</ol></div>
+<div class="callout not"><strong>Limits.</strong> Totals are calculations under stated usage, not recommendations. Indicators make no allegation of anticompetitive conduct. Community reports are excluded. See the methodology page.</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends 'staff_base.html' %}{% from '_m.html' import field %}{% block title %}Re-verify source{% endblock %}
+{% block staff %}<h1>Re-verify source</h1><p>{{ s.label }}: <a href="{{ s.url }}" rel="noopener noreferrer nofollow">{{ s.url }}</a></p>
+<form method="post" action="/staff/sources/{{ s.id }}/verify" class="card" novalidate><input type="hidden" name="csrf_token" value="{{ csrf }}">
+<fieldset class="field{% if errors.outcome %} bad{% endif %}"><legend class="lbl">Outcome</legend><label><input type="radio" name="outcome" value="unchanged"> Published prices unchanged</label><label><input type="radio" name="outcome" value="changed"> Prices changed (I will enter a new tariff version)</label><div class="err" role="alert">{{ errors.get('outcome','') }}</div></fieldset>
+{{ field('checked_url','Type the source URL you opened', {}, errors, attrs='autocomplete="off"') }}
+{{ field('note','Note', {}, errors) }}
+<p class="hint">Check date recorded: {{ today }}.</p><button class="btn" type="submit">Record check</button></form>{% endblock %}

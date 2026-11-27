@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Report received{% endblock %}
+{% block content %}<div class="card"><h1>Thank you</h1><p>Your report <strong>{{ rep.ref }}</strong> is <span class="badge b-community">&#9670; pending, not verified</span>. An editor will review it. You can follow its status on <a href="/account">your account</a>.</p>
+{% if rep.possible_duplicate_of %}<p class="hint">It looks similar to an earlier report; an editor will check.</p>{% endif %}<p><a class="btn" href="/community">See community reports</a></p></div>{% endblock %}

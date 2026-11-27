@@ -1,0 +1,15 @@
+{% extends 'staff_base.html' %}{% block title %}Imports{% endblock %}
+{% block staff %}<h1>Import an officially published dataset</h1>
+<div class="callout warn">File upload only; no live connection exists. Do not import from sources whose terms forbid reuse. Source URL and retrieval date are mandatory. Check without committing first.</div>
+{% if errors.get('_') %}<div class="callout not" role="alert">{{ errors['_'] }}</div>{% endif %}
+<ul>{% for a in adapters %}<li><strong>{{ a.name }}</strong>: {{ a.description }}</li>{% endfor %}</ul>
+<form method="post" action="/staff/import" enctype="multipart/form-data" class="card" novalidate><input type="hidden" name="csrf_token" value="{{ csrf }}">
+<div class="field"><label for="ad">Adapter</label><select id="ad" name="adapter">{% for a in adapters %}<option value="{{ a.name }}" {% if values.get('adapter') == a.name %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="su">Source URL</label><input id="su" name="source_url" type="url" required value="{{ values.get('source_url','') }}"></div>
+<div class="field"><label for="ro">Retrieval date</label><input id="ro" name="retrieved_on" type="date" required max="{{ today }}" value="{{ values.get('retrieved_on','') }}"></div>
+<div class="field"><label for="ln">Licence note</label><input id="ln" name="licence_note" value="{{ values.get('licence_note','') }}"></div>
+<div class="field"><label for="dc">Data class</label><select id="dc" name="data_class">{% for c in classes %}<option>{{ c }}</option>{% endfor %}</select></div>
+<div class="field"><label for="fl">CSV file (UTF-8, 2 MB max)</label><input id="fl" name="file" type="file" accept=".csv,text/csv" required></div>
+<button class="btn sec" type="submit" name="commit" value="0">Check file</button> <button class="btn" type="submit" name="commit" value="1">Commit import</button></form>
+{% if result %}<div class="card"><h2>Check result</h2><p>{{ result.rows|length }} valid rows, {{ result.errors|length }} problems.</p><ul>{% for e in result.errors[:30] %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<h2>Recent batches</h2><ul>{% for b in batches %}<li>#{{ b.id }} {{ b.adapter }} {{ b.filename }}: {{ b.rows_ok }} rows (sha256 {{ b.sha256[:12] }})</li>{% else %}<li>None.</li>{% endfor %}</ul>{% endblock %}

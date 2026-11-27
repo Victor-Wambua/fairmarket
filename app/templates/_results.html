@@ -1,0 +1,46 @@
+{% from '_m.html' import badge_data, badge_fresh, badge_report, stamp %}
+{% set rows = cmp.rows %}
+{% if rows|length == 0 %}<div class="empty"><p>No providers to compare yet in this category.</p></div>{% else %}
+{% set stale_rows = rows|selectattr('stale')|list %}
+{% if stale_rows %}<div class="callout warn" role="status"><strong>{{ stale_rows|length }} price{{ '' if stale_rows|length == 1 else 's' }} not re-checked within {{ stale_days }} days:</strong> {% for r in stale_rows %}{{ r.t.provider_name }}{{ ', ' if not loop.last }}{% endfor %}. Totals may be out of date; check the source.</div>{% endif %}
+<p class="muted">Sorted by lowest total <strong>under your assumptions</strong>. This is a calculation, not a recommendation: coverage, speed and service quality also matter.</p>
+<div class="grid" id="ranked">
+{% for r in rows %}
+<article class="card {% if loop.first and not info_only and rows|length > 1 %}hl{% endif %}" aria-labelledby="p-{{ r.t.provider_slug }}">
+  {% if loop.first and not info_only and rows|length > 1 %}<div class="rank">Lowest total under these assumptions</div>{% endif %}
+  <div class="row between"><h2 id="p-{{ r.t.provider_slug }}"><a href="/providers/{{ r.t.provider_slug }}">{{ r.t.provider_name }}</a></h2>
+    <div class="price" data-total="{{ r.monthly_minor }}">{{ r.monthly_minor|money(r.t.currency) }}<small> / month</small></div></div>
+  <div class="pill-row">{{ badge_fresh(r.stale, r.age_days) }} {{ badge_data(r.t.data_class) }}
+    {% if r.t.contract_months %}<span class="badge b-info">Minimum term {{ r.t.contract_months }} months</span>{% endif %}</div>
+  <details><summary>Show the maths</summary>
+    <table class="maths"><tbody>
+    {% for ln in r.calc.lines %}<tr><td>{{ ln.label }}<br><small>{{ ln.formula }}</small></td><td>{{ ln.amount_minor|money(r.t.currency) }}</td></tr>{% endfor %}
+    <tr class="tot"><td>Total per month</td><td>{{ r.monthly_minor|money(r.t.currency) }}</td></tr></tbody></table>
+    {% for n in r.calc.notes %}<p class="hint">{{ n }}</p>{% endfor %}
+    <p class="hint">One-off cost to switch: {{ r.one_off_minor|money(r.t.currency) }}. Over {{ usage.horizon }} months including that: <span class="num">{{ r.horizon_minor|money(r.t.currency) }}</span>.</p>
+  </details>
+  <dl class="kv"><dt>Eligibility</dt><dd>{{ r.t.eligibility or 'Not stated' }}</dd><dt>Limitations</dt><dd>{{ r.t.limitations or 'Not stated' }}</dd><dt>Switching</dt><dd>{{ r.t.switching_note or 'Not stated' }}</dd>
+  <dt>Source</dt><dd><a href="{{ r.t.source_url }}" rel="noopener noreferrer nofollow">{{ r.t.source_label }}</a> (checked {{ r.t.last_checked|fmtdate }})</dd></dl>
+</article>
+{% endfor %}</div>
+{% if not info_only %}
+<section aria-labelledby="sw-h"><h2 id="sw-h">Switching</h2>
+{% if not current %}<div class="callout">Pick your current provider in the assumptions to see monthly savings, one-off costs and payback time.</div>
+{% elif rec.alternatives|length == 0 %}<div class="callout">Under these assumptions no listed provider has a lower monthly total than {{ rec.current.t.provider_name }}. Other factors may still matter.</div>
+{% else %}
+{% for a in rec.alternatives %}
+<div class="callout"><strong>{{ a.row.t.provider_name }}</strong>: saves {{ a.saving_minor|money(a.row.t.currency) }} a month compared with {{ rec.current.t.provider_name }}.
+ One-off cost {{ a.one_off_minor|money(a.row.t.currency) }}{% if a.exit_fee_minor %} (includes early-termination fee {{ a.exit_fee_minor|money(a.row.t.currency) }}){% endif %}.
+ {% if a.payback_months == 0 %}No one-off cost, so the saving starts immediately.{% else %}Pays back in <strong>{{ a.payback_months }} month{{ '' if a.payback_months == 1 else 's' }}</strong>.{% endif %}
+ <br><small class="num">{{ a.formula }}</small>
+ {% if a.row.stale %}<br><small>This price is stale: confirm it at the source before acting.</small>{% endif %}</div>
+{% endfor %}{% endif %}
+<details><summary>Assumptions used for this recommendation</summary>
+<ul>{% for k, v in rec.assumptions.usage.items() %}<li><span class="num">{{ k }} = {{ v }}</span></li>{% endfor %}<li>exclude stale = {{ rec.assumptions.exclude_stale }}</li><li>method {{ rec.assumptions.method_version }}</li></ul></details></section>
+{% endif %}
+<section class="community card" aria-labelledby="cr-h"><h2 id="cr-h">Community reports (not included in the totals)</h2>
+{% if reports %}{% for rp in reports[:6] %}<p>{{ badge_report(rp.status) }} <strong>{{ rp.provider.name }}</strong>: {{ rp.description }} <span class="num">({{ rp.price_minor|money(rp.currency) }}, seen {{ rp.observed_on }})</span></p>{% endfor %}
+{% else %}<p>No community reports for these providers yet.</p>{% endif %}
+<a href="/report">Report a price you saw</a></section>
+{{ stamp(cmp.stamp) }}
+{% endif %}

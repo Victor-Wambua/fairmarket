@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from '_m.html' import badge_report %}{% block title %}Community reports{% endblock %}
+{% block content %}
+<h1>Community reports</h1>
+<div class="callout">These are prices and experiences reported by users. They are <strong>not verified prices</strong> and are never included in comparison totals. An editor-verified report means an editor checked it against evidence or a source and published how.</div>
+<form method="get" class="row"><label for="st" class="sr">Status</label><select id="st" name="status"><option value="">All statuses</option>{% for s in ('pending','needs_evidence','verified','rejected','duplicate') %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select><button class="btn sec sm" type="submit">Filter</button> <a class="btn sm" href="/report">Report a price</a></form>
+{% if not rows %}<div class="empty"><p>No reports yet.</p></div>{% endif %}
+{% for r in rows %}<article class="card community"><div class="row between"><h2>{{ r.ref }}: {{ r.provider.name }}</h2>{{ badge_report(r.status) }}</div>
+<p>{{ r.description }}</p><p class="num">{{ r.price_minor|money(r.currency) }} &middot; seen {{ r.observed_on }}{% if r.place %} &middot; {{ r.place }}{% endif %} &middot; {{ r.reporter_label }} &middot; evidence: {{ 'attached (editors only)' if r.evidence_path else 'none' }}</p>
+{% if r.status != 'pending' %}<p class="hint">Editor note: {{ r.reason }}{% if r.reviewer %} (reviewed {{ r.reviewed_at.date() }}){% endif %}</p>{% endif %}</article>{% endfor %}
+{% endblock %}

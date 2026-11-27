@@ -1,0 +1,31 @@
+{% macro field(name, label, values, errors, type="text", hint="", required=True, attrs="") -%}
+<div class="field{% if errors.get(name) %} bad{% endif %}">
+  <label for="f-{{ name }}">{{ label }}</label>
+  {% if hint %}<div class="hint" id="h-{{ name }}">{{ hint }}</div>{% endif %}
+  <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ values.get(name, '') if type != 'password' else '' }}" {% if required %}required{% endif %} {{ attrs|safe }}
+    {% if hint %}aria-describedby="h-{{ name }}{% if errors.get(name) %} e-{{ name }}{% endif %}"{% elif errors.get(name) %}aria-describedby="e-{{ name }}"{% endif %}
+    {% if errors.get(name) %}aria-invalid="true"{% endif %}>
+  <div class="err" id="e-{{ name }}" role="alert">{{ errors.get(name, '') }}</div>
+</div>
+{%- endmacro %}
+{% macro badge_data(cls) -%}
+{% if cls == 'synthetic test data' %}<span class="badge b-syn">Synthetic demonstration data</span>
+{% elif cls in ('verified live','verified historical') %}<span class="badge b-verified">&#10003; {{ class_label(cls) }}</span>
+{% elif cls == 'officially published' %}<span class="badge b-info">Officially published</span>
+{% else %}<span class="badge b-info">{{ class_label(cls) }}</span>{% endif %}
+{%- endmacro %}
+{% macro badge_fresh(stale, age) -%}
+{% if stale %}<span class="badge b-stale">&#9888; Stale{% if age is not none %}: checked {{ age }} days ago{% else %}: never checked{% endif %}</span>
+{% else %}<span class="badge b-verified">&#10003; Checked {{ age }} day{{ '' if age == 1 else 's' }} ago</span>{% endif %}
+{%- endmacro %}
+{% macro badge_report(status) -%}
+{% if status == 'verified' %}<span class="badge b-verified">&#10003; Editor-verified report</span>
+{% elif status == 'rejected' %}<span class="badge b-danger">Not accepted</span>
+{% elif status == 'duplicate' %}<span class="badge b-info">Duplicate</span>
+{% elif status == 'needs_evidence' %}<span class="badge b-stale">Evidence requested</span>
+{% else %}<span class="badge b-community">&#9670; Community-reported, not verified</span>{% endif %}
+{%- endmacro %}
+{% macro csrf_input() -%}<input type="hidden" name="csrf_token" value="{{ csrf }}">{%- endmacro %}
+{% macro stamp(s) -%}
+<p class="stamp" title="Same inputs always give the same hash">Reproducibility stamp: method {{ s.method_version }} &middot; as of {{ s.as_of }} &middot; inputs hash {{ s.inputs_hash }}</p>
+{%- endmacro %}

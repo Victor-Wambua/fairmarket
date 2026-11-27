@@ -1,0 +1,5 @@
+{% extends 'staff_base.html' %}{% block title %}Source registry{% endblock %}
+{% block staff %}<h1>Source registry</h1><p>Stale after {{ stale_days }} days. Oldest checks first.</p>
+<div class="tw"><table><thead><tr><th>Source</th><th>Retrieved</th><th>Last checked</th><th>Age</th><th>Method</th><th>Licence note</th><th></th></tr></thead><tbody>
+{% for s, lc, age, stale in rows %}<tr><td><a href="{{ s.url }}" rel="noopener noreferrer nofollow">{{ s.label }}</a></td><td>{{ s.retrieved_on }}</td><td>{{ lc }}</td><td>{% if stale %}<span class="badge b-stale">&#9888; {{ age }} days</span>{% else %}{{ age }} days{% endif %}</td><td>{{ s.method }}</td><td>{{ s.licence_note or 'not recorded' }}</td><td><a class="btn sm sec" href="/staff/sources/{{ s.id }}/verify">Re-verify</a></td></tr>{% endfor %}</tbody></table></div>
+<h2>Importer adapters (not connected to any live service)</h2><ul>{% for a in adapters %}<li><strong>{{ a.name }}</strong>: {{ a.description }}</li>{% endfor %}</ul>{% endblock %}

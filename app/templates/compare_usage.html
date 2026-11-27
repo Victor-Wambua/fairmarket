@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% from '_m.html' import field %}{% block title %}Compare {{ title }}{% endblock %}
+{% block content %}
+<div class="stepper" aria-label="Step 2 of 3"><span class="on"></span><span class="on"></span><span></span></div>
+<h1>Step 2 of 3: {{ title }}</h1>
+{% if info_only %}<div class="callout">Electricity is shown for understanding only: one regulated tariff, so there is nothing to switch to.</div>{% endif %}
+{% if errors %}<div class="callout not" role="alert">Please fix the highlighted numbers.</div>{% endif %}
+<form method="get" action="/compare/{{ slug }}/results" novalidate class="card">
+  <div class="assume">
+  {% for f in spec %}
+    {{ field(f.name, f.label, values, errors, type="number", hint=f.hint, required=False, attrs='min="%d" max="%d" step="1" inputmode="numeric" placeholder="%d"'|format(f.min, f.max, f.default)) }}
+  {% endfor %}
+  </div>
+  {% if not info_only %}
+  <div class="field"><label for="f-current">Your current provider (optional)</label>
+    <select id="f-current" name="current"><option value="">None selected</option>{% for t in providers %}<option value="{{ t.provider_slug }}" {% if values.get('current') == t.provider_slug %}selected{% endif %}>{{ t.provider_name }}</option>{% endfor %}</select></div>
+  {% endif %}
+  {% if groups|length > 1 %}<div class="field"><label for="f-group">Market</label><select id="f-group" name="group">{% for g in groups %}<option value="{{ g }}" {% if values.get('group') == g %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>{% endif %}
+  <button class="btn" type="submit">See results</button> <a class="btn sec" href="/compare">Back</a>
+</form>
+{% endblock %}

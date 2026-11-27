@@ -1,0 +1,4 @@
+{% extends 'staff_base.html' %}{% block title %}Staff{% endblock %}
+{% block staff %}<h1>Staff workspace</h1><p>Signed in as {{ user.email }} ({{ user.role }}).</p>
+{% if user.role in ('editor','admin') %}<div class="kpi"><div class="card"><div class="price">{{ pend }}</div>reports to review</div><div class="card"><div class="price">{{ stale }}</div>sources stale</div><div class="card"><div class="price">{{ corr }}</div>open corrections</div></div>{% endif %}
+<p>Use the menu to open your tools.</p>{% endblock %}

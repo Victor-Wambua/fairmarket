@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Compare: choose a category{% endblock %}
+{% block content %}
+<div class="stepper" aria-label="Step 1 of 3"><span class="on"></span><span></span><span></span></div>
+<h1>Step 1 of 3: what do you want to compare?</h1>
+<div class="cards-grid">
+{% for kind, v in industries.items() %}<a class="card" href="/compare/{{ slugs[kind] }}"><h2>{{ v[0] }}</h2><p class="muted">{{ v[1] }}</p></a>{% endfor %}
+</div>
+{% endblock %}

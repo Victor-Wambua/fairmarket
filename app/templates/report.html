@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_m.html' import field %}{% block title %}Report a price{% endblock %}
+{% block content %}
+<h1>Report a price you saw</h1>
+<div class="callout">Your report will be labelled <strong>user-submitted, not verified</strong>. An editor reviews it. Remove names and phone numbers from screenshots before uploading. Only PNG or JPEG images up to 3 MB; photo metadata is removed.</div>
+{% if errors.get('_') %}<div class="callout not" role="alert">{{ errors['_'] }}</div>{% endif %}
+<form method="post" action="/report" enctype="multipart/form-data" class="card" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<div class="field{% if errors.provider %} bad{% endif %}"><label for="f-provider">Provider</label><select id="f-provider" name="provider" required><option value="">Choose...</option>{% for p in providers %}<option value="{{ p.slug }}" {% if values.get('provider') == p.slug %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select><div class="err" role="alert">{{ errors.get('provider','') }}</div></div>
+<div class="field{% if errors.description %} bad{% endif %}"><label for="f-description">What did you see or pay?</label><textarea id="f-description" name="description" required minlength="10" maxlength="1000">{{ values.get('description','') }}</textarea><div class="err" role="alert">{{ errors.get('description','') }}</div></div>
+{{ field('price','Price (amount, e.g. 780 or 31.50)', values, errors, type='text', attrs='inputmode="decimal"') }}
+{{ field('observed_on','Date you saw it', values, errors, type='date', attrs='max="' ~ today ~ '"') }}
+{{ field('place','Place (town or "online")', values, errors, required=False, attrs='maxlength="120"') }}
+<div class="field{% if errors.evidence %} bad{% endif %}"><label for="f-evidence">Evidence screenshot (optional but helps)</label><input id="f-evidence" name="evidence" type="file" accept="image/png,image/jpeg"><div class="err" role="alert">{{ errors.get('evidence','') }}</div></div>
+<div class="field" aria-hidden="true" hidden><label for="f-website">Leave this empty</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
+<div class="field{% if errors.consent %} bad{% endif %}"><label><input type="checkbox" name="consent" value="yes" required> I confirm this is true to the best of my knowledge, I removed other people's personal details, and I agree it is shown as an unverified community report.</label><div class="err" role="alert">{{ errors.get('consent','') }}</div></div>
+<button class="btn" type="submit">Submit report</button></form>
+{% endblock %}

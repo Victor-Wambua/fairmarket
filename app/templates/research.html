@@ -1,0 +1,19 @@
+{% extends 'staff_base.html' %}{% from '_m.html' import badge_fresh, stamp %}{% block title %}Research dashboard{% endblock %}
+{% block staff %}<h1>Research dashboard</h1>
+<form method="get" class="card" aria-label="Filters"><div class="assume">
+<div class="field"><label for="r-ind">Category</label><select id="r-ind" name="industry">{% for k, v in kinds.items() %}<option value="{{ k }}" {% if kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+<div class="field"><label for="r-prov">Provider (history)</label><select id="r-prov" name="provider"><option value="">All</option>{% for p in provs %}<option value="{{ p.slug }}" {% if prov == p.slug %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="r-m">Metric (history)</label><select id="r-m" name="metric">{% for m, lb in metrics %}<option value="{{ m }}" {% if sel == m %}selected{% endif %}>{{ lb }}</option>{% endfor %}</select></div>
+<div class="field"><label for="r-f">From</label><input id="r-f" type="date" name="from" value="{{ q.get('from','') }}"></div><div class="field"><label for="r-t">To</label><input id="r-t" type="date" name="to" value="{{ q.get('to','') }}"></div>
+{% for f in spec %}<div class="field"><label for="u-{{ f.name }}">{{ f.label }}</label><input id="u-{{ f.name }}" type="number" name="{{ f.name }}" value="{{ q.get(f.name, f.default) }}"></div>{% endfor %}</div>
+<button class="btn" type="submit">Apply filters</button></form>
+<div class="card"><h2>Comparison under the stated usage</h2>
+<div class="tw"><table><thead><tr><th>Provider</th><th class="r">Monthly total</th><th>Freshness</th><th>Class</th><th>Source</th></tr></thead><tbody>{% for r in cmp.rows %}<tr><td>{{ r.t.provider_name }}</td><td class="r num">{{ r.monthly_minor|money(r.t.currency) }}</td><td>{{ badge_fresh(r.stale, r.age_days) }}</td><td>{{ class_label(r.t.data_class) }}</td><td><a href="{{ r.t.source_url }}" rel="noopener noreferrer nofollow">source</a></td></tr>{% else %}<tr><td colspan="5">No data.</td></tr>{% endfor %}</tbody></table></div>
+{{ stamp(cmp.stamp) }}
+<p class="no-print"><a class="btn sm" id="dl-cmp-csv" href="/research/export/comparison.csv?{{ request.url.query }}">Download CSV</a> <a class="btn sm sec" id="dl-cmp-json" href="/research/export/comparison.json?{{ request.url.query }}">Download JSON</a></p>
+<form method="post" action="/research/reports" class="no-print"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="industry" value="{{ kind }}">{% for k, v in usage.items() %}<input type="hidden" name="{{ k }}" value="{{ q.get(k, '') }}">{% endfor %}<input type="hidden" name="group" value="{{ cmp.group or '' }}">
+<div class="field"><label for="rt">Report title</label><input id="rt" name="title" value="Comparison report" maxlength="160"></div><button class="btn" type="submit" id="make-report">Generate source-linked report</button></form></div>
+<div class="card"><h2>Price history</h2>{% if chart %}{{ chart }}{% else %}<div class="empty">No observations for these filters.</div>{% endif %}
+<p class="no-print"><a class="btn sm" href="/research/export/history.csv?{{ request.url.query }}">History CSV</a> <a class="btn sm sec" href="/research/export/history.json?{{ request.url.query }}">History JSON</a></p></div>
+<div class="card"><h2>Your reports</h2><ul>{% for rp in reports %}<li><a href="/research/reports/{{ rp.id }}">{{ rp.title }}</a> <span class="stamp">{{ rp.created_at.date() }} &middot; {{ rp.inputs_hash[:12] }}</span></li>{% else %}<li>None yet.</li>{% endfor %}</ul></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}Competition indicators{% endblock %}
+{% block content %}
+<h1>Competition indicators</h1>
+<div class="callout">Indicators are numbers computed from published data with a published method. They make <strong>no finding</strong> about any company's conduct and are not evidence of wrongdoing. Each page says what it does not show.</div>
+<div class="cards-grid">{% for k, v in keys.items() %}<a class="card" href="/indicators/{{ k }}"><h2>{{ v[0] }}</h2><p class="muted">{{ v[1] }}</p></a>{% endfor %}</div>
+{% endblock %}

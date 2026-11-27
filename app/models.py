@@ -1,7 +1,7 @@
 """SQLAlchemy 2 models. Portable (SQLite dev/test, PostgreSQL staging): no vendor-specific types."""
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, event
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -17,7 +17,7 @@ MFA_ROLES = {"editor", "admin"}
 
 
 def now() -> datetime:
-    return datetime.utcnow()  # naive UTC, portable across SQLite/PG
+    return datetime.now(UTC).replace(tzinfo=None)  # naive UTC, portable across SQLite/PG
 
 
 class User(Base):

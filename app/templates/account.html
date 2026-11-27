@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% from '_m.html' import badge_report %}{% block title %}Your account{% endblock %}
+{% block content %}<h1>Your account</h1><p>{{ user.email }} &middot; role: {{ user.role }}</p>
+<h2>Your reports</h2>{% for r in mine %}<article class="card community"><div class="row between"><strong>{{ r.ref }}: {{ r.provider.name }}</strong>{{ badge_report(r.status) }}</div><p>{{ r.description }}</p>{% if r.reason %}<p class="hint">Editor note: {{ r.reason }}</p>{% endif %}{% if r.evidence_path %}<p><a href="/staff/evidence/{{ r.id }}">View your evidence</a></p>{% endif %}</article>
+{% else %}<div class="empty">You have not reported any prices yet. <a href="/report">Report a price</a>.</div>{% endfor %}
+<p><a class="btn sec" href="/developer">API access</a></p>{% endblock %}

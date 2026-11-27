@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% from '_m.html' import badge_fresh, badge_data, badge_report %}{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<h1>{{ p.name }}</h1>
+<div class="pill-row">{{ badge_fresh(stale, age) }} {{ badge_data(p.data_class) }}</div>
+<div class="card"><h2>About</h2>
+<dl class="kv"><dt>Market</dt><dd>{{ p.market }}</dd><dt>Coverage</dt><dd>{{ p.coverage }}</dd><dt>Services</dt><dd>{{ p.services|join(', ') }}</dd>
+<dt>Website</dt><dd>{{ p.website }}</dd><dt>Last verification</dt><dd>{{ last_verified|fmtdate }} (stale after {{ stale_days }} days)</dd></dl>
+<p class="no-print"><a class="btn sec sm" href="/correction?p={{ p.slug }}">Request a correction</a> <a class="btn sec sm" href="/report?p={{ p.slug }}">Report a price</a> {% for t in tariffs %}{% if loop.first %}<a class="btn sec sm" href="/compare/{{ slug_by_kind[t.kind] }}">Compare this category</a>{% endif %}{% endfor %}</p></div>
+{% if notes %}<div class="callout"><strong>Published correction notes</strong>{% for n in notes %}<p>{{ n.published_note }}</p>{% endfor %}</div>{% endif %}
+<div class="card"><h2>Price history</h2>
+{% if chart %}<form method="get" class="row"><label for="metric" class="sr">Metric</label><select id="metric" name="metric">{% for m, lb in metrics %}<option value="{{ m }}" {% if m == sel %}selected{% endif %}>{{ lb }}</option>{% endfor %}</select><button class="btn sec sm" type="submit">Show</button></form>
+{{ chart }}<p class="hint">{{ label }}{% if unit == 'bp' %} in basis points{% else %} in {{ p.products[0].currency }}{% endif %}. Observations are append-only; earlier prices are never overwritten.</p>
+<details><summary>Table of observations</summary><div class="tw"><table><thead><tr><th>Date</th><th>Metric</th><th class="r">Value</th><th>Source</th><th>Class</th></tr></thead><tbody>
+{% for o in obs %}<tr><td>{{ o.observed_on }}</td><td>{{ o.label }}</td><td class="r num">{{ (o.amount_minor|money(o.currency)) if o.unit == 'minor' else (o.amount_minor|bp) }}</td><td><a href="{{ o.source.url }}" rel="noopener noreferrer nofollow">source</a></td><td>{{ class_label(o.data_class) }}</td></tr>{% endfor %}</tbody></table></div></details>
+{% else %}<div class="empty">No price history recorded yet.</div>{% endif %}</div>
+<div class="card"><h2>Current tariff and conditions</h2>
+{% for t in tariffs %}<h3>{{ t.product_name }} <small>(version {{ t.version }})</small></h3><dl class="kv"><dt>Eligibility</dt><dd>{{ t.eligibility or 'Not stated' }}</dd><dt>Limitations</dt><dd>{{ t.limitations or 'Not stated' }}</dd><dt>Contract</dt><dd>{{ (t.contract_months ~ ' months minimum') if t.contract_months else 'No minimum term' }}</dd><dt>Switching</dt><dd>{{ t.switching_note or 'Not stated' }}; one-off {{ t.one_off_switching_minor|money(t.currency) }}</dd></dl>{% endfor %}
+<p class="hint">Tariff versions kept: {{ versions|length }}.</p></div>
+<div class="card"><h2>Sources</h2><div class="tw"><table><thead><tr><th>Source</th><th>Retrieved</th><th>Method</th><th>Licence note</th><th>Class</th></tr></thead><tbody>
+{% for s in p.sources %}<tr><td><a href="{{ s.url }}" rel="noopener noreferrer nofollow">{{ s.label }}</a></td><td>{{ s.retrieved_on }}</td><td>{{ s.method }}</td><td>{{ s.licence_note or 'not recorded' }}</td><td>{{ class_label(s.data_class) }}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="community card"><h2>Community reports (not verified prices)</h2>{% for r in reports %}<p>{{ badge_report(r.status) }} {{ r.description }} <span class="num">({{ r.price_minor|money(r.currency) }}, {{ r.observed_on }})</span></p>{% else %}<p>None yet.</p>{% endfor %}</div>
+{% endblock %}

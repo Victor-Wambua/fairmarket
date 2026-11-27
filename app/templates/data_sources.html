@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Data sources{% endblock %}
+{% block content %}<h1>Data sources</h1>
+<div class="card"><p>{{ n_syn }} of {{ n_all }} recorded sources in this installation are <strong>synthetic demonstration fixtures</strong> with fictional providers. No real company's prices are shown as real.</p>
+<ul><li>Curated manual entry by editors: source URL and retrieval date are required; licence note where known.</li><li>Importers for officially published datasets (files only, not connected to any live service).</li><li>User-submitted reports: labelled, never part of totals.</li></ul>
+<p>The OECD report on USSD pricing in Kenya could not be read directly, so no figure from it is used here.</p></div>{% endblock %}
