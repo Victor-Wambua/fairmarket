@@ -1,2 +1,12 @@
 node_modules/
 .DS_Store
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
