@@ -22,6 +22,20 @@ CHROME = os.environ.get(
 )
 PORT = int(os.environ.get("FM_E2E_PORT", "4421"))
 BASE = f"http://localhost:{PORT}"
+# The server runs with a controllable clock (e2e/_server.py): tests move it forward one TOTP step per login,
+# so MFA codes never depend on the wall clock and replay protection is always satisfied.
+CLOCK_BASE = 1_800_000_015.0  # mid-way through a 30 s TOTP step
+_clock = {"file": None, "n": 0}
+
+
+def fresh_totp(secret: str) -> str:
+    """Advance the server clock by one TOTP step and return the matching code (deterministic)."""
+    import pyotp
+
+    _clock["n"] += 1
+    now = CLOCK_BASE + 30 * _clock["n"]
+    Path(_clock["file"]).write_text(str(now))
+    return pyotp.TOTP(secret).at(now)
 
 
 @pytest.fixture(scope="session")
@@ -34,14 +48,20 @@ def server():
         "FM_SEED_DEMO": "1",
         "FM_AS_OF": "2026-11-27",
         "FM_ENV": "test",
+        "FM_E2E_CLOCK": str(tmp / "clock"),
+        "FM_E2E_CLOCK_BASE": str(CLOCK_BASE),
+        "FM_E2E_PORT": str(PORT),
         "FM_RATE_ANON_PAGE_PER_MIN": "100000",
         "FM_RATE_LOGIN_PER_MIN": "1000",
     }
+    _clock["file"] = str(tmp / "clock")
+    _clock["n"] = 0
+    (tmp / "clock").write_text(str(CLOCK_BASE))
     with socket.socket() as s:
         if s.connect_ex(("localhost", PORT)) == 0:
             pytest.fail(f"port {PORT} in use")
     p = subprocess.Popen(  # noqa: S603 - fixed argv, no user input
-        [sys.executable, "-m", "uvicorn", "app.asgi:app", "--port", str(PORT), "--log-level", "warning"],
+        [sys.executable, str(ROOT / "e2e" / "_server.py")],
         cwd=ROOT,
         env=env,
     )

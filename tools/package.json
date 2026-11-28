@@ -1,1 +1,1 @@
-{"name":"fairmarket-tools","private":true,"version":"1.0.0","type":"module","dependencies":{"playwright":"^1.65.1"}}
+{"name":"fairmarket-tools","private":true,"version":"1.0.0","type":"module","dependencies":{"playwright":"^1.65.1"},"devDependencies":{"axe-core":"^4.14.1"}}

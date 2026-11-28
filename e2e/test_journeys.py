@@ -1,26 +1,25 @@
 import re
-import time
 from pathlib import Path
 
-import pyotp
 import pytest
 from playwright.sync_api import expect
 
 from app.seed import DEMO_PASSWORD, DEMO_TOTP_SECRET
+from e2e.conftest import fresh_totp
 from tests.helpers import png_bytes
 
 pytestmark = pytest.mark.e2e
 SHOTS = Path(__file__).resolve().parent.parent / "docs" / "screenshots"
 
 
-def login(page, base, role, mfa_offset=None):
+def login(page, base, role):
     page.goto(f"{base}/login")
     page.fill("#f-email", f"{role}@fairmarket.example.test")
     page.fill("#f-password", DEMO_PASSWORD)
     page.click("form[action='/login'] button[type=submit]")
     if role in ("editor", "admin"):
         page.wait_for_url("**/mfa")
-        code = pyotp.TOTP(DEMO_TOTP_SECRET).at(time.time() + 30 * (mfa_offset or 0))
+        code = fresh_totp(DEMO_TOTP_SECRET)
         page.fill("#f-code", code)
         page.click("form[action='/mfa'] button[type=submit]")
     page.wait_for_url(re.compile(r".*/staff$|.*/$"))
