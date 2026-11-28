@@ -5,7 +5,7 @@
 <a class="btn tag" href="/compare">Compare in 3 steps</a></section>
 <h2>Pick a category</h2>
 <div class="cards-grid c3">
-{% for kind, v in industries.items() %}<a class="card" href="/compare/{{ slugs[kind] }}" aria-label="Compare {{ v[0] }}"><h3>{{ v[0] }}</h3><p class="muted">{{ v[1] }}</p></a>{% endfor %}
+{% for kind, v in industries.items() %}<a class="card" href="/compare/{{ slugs[kind] }}"><h3>{{ v[0] }}</h3><p class="muted">{{ v[1] }}</p></a>{% endfor %}
 </div>
 <h2>Why you can trust the numbers</h2>
 <div class="cards-grid c3">
