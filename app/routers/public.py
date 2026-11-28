@@ -523,3 +523,39 @@ def correction_submit(
 
 
 __all__ = ["router", "hash_password", "current_user"]
+
+
+@router.get("/docs", include_in_schema=False)
+def api_docs(request: Request):
+    """Plain server-rendered API reference built from the OpenAPI schema (no third-party scripts; the CSP blocks them)."""
+    spec = request.app.openapi()
+    ops = []
+    for path, methods in spec.get("paths", {}).items():
+        if not path.startswith("/api/"):
+            continue
+        for method, op in methods.items():
+            ops.append(
+                {
+                    "method": method.upper(),
+                    "path": path,
+                    "summary": op.get("summary", ""),
+                    "params": [
+                        {
+                            "name": p["name"],
+                            "where": p["in"],
+                            "required": bool(p.get("required")),
+                            "type": (p.get("schema") or {}).get("type", ""),
+                            "desc": p.get("description", ""),
+                        }
+                        for p in op.get("parameters", [])
+                    ],
+                }
+            )
+    return render(
+        request,
+        "api_docs.html",
+        ops=ops,
+        api_title=spec["info"]["title"],
+        api_version=spec["info"]["version"],
+        api_desc=spec["info"].get("description", ""),
+    )

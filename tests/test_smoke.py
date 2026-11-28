@@ -28,3 +28,12 @@ def test_pages_render(client):
     ]:
         r = client.get(url)
         assert r.status_code == 200, (url, r.status_code, r.text[:300])
+
+
+def test_api_docs_page_is_self_contained(client):
+    """The default Swagger page loads scripts from a CDN, which the CSP blocks; ours is server-rendered."""
+    r = client.get("/docs")
+    assert r.status_code == 200
+    assert '<script src="http' not in r.text and "cdn." not in r.text
+    assert "/api/v1/prices" in r.text and "Authorization: Bearer" in r.text and "Pilot build" in r.text
+    assert client.get("/openapi.json").status_code == 200

@@ -45,7 +45,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         version="0.1.0",
         description="Verified price and competition-indicator data for approved developers. Pilot build: not production ready. "
         "Demo data is SYNTHETIC. See /methodology for how every figure is computed.",
-        docs_url="/docs",
+        docs_url=None,
         redoc_url=None,
     )
     Path(settings.evidence_dir).mkdir(parents=True, exist_ok=True)

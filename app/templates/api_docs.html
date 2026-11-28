@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}API reference{% endblock %}
+{% block content %}
+<h1>{{ api_title }} <small class="muted">v{{ api_version }}</small></h1>
+<p>{{ api_desc }}</p>
+<div class="callout warn"><strong>Pilot build.</strong> The API serves synthetic demonstration data in this demo. Keys are issued to approved developers on the <a href="/developer">API keys page</a>; send the key as <code>Authorization: Bearer &lt;key&gt;</code>. The machine-readable schema is at <a href="/openapi.json">/openapi.json</a>.</div>
+<nav aria-label="Endpoints" class="card"><h2>Endpoints</h2><ul>{% for o in ops %}<li><a href="#op-{{ loop.index }}"><code>{{ o.method }} {{ o.path }}</code></a> <span class="muted">{{ o.summary }}</span></li>{% endfor %}</ul></nav>
+{% for o in ops %}<section class="card" id="op-{{ loop.index }}"><h2><span class="badge b-info">{{ o.method }}</span> <code>{{ o.path }}</code></h2>
+<p>{{ o.summary }}</p>
+{% if o.params %}<div class="tw"><table><thead><tr><th>Parameter</th><th>In</th><th>Type</th><th>Required</th><th>Description</th></tr></thead><tbody>
+{% for p in o.params %}<tr><td><code>{{ p.name }}</code></td><td>{{ p.where }}</td><td>{{ p.type }}</td><td>{{ 'yes' if p.required else 'no' }}</td><td>{{ p.desc }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="hint">No parameters.</p>{% endif %}</section>{% endfor %}
+{% endblock %}
