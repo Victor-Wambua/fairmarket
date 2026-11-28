@@ -83,3 +83,6 @@ code,pre{font-family:var(--font-num);font-size:.85rem}pre{background:var(--surfa
 @media(min-width:760px){.mnav{display:none}}
 .btn{white-space:nowrap}.top-in{gap:var(--s2)}.logo{font-size:1.05rem}
 .chart text{font-size:13px}
+/* round 2: tables become stacked cards on phones; header wraps */
+@media(max-width:759px){.top-in{flex-wrap:wrap}.tw>table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.tw>table,.tw>table tbody,.tw>table tr,.tw>table td{display:block}.tw>table tr{border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--s2) var(--s3);margin-bottom:var(--s3)}.tw>table td{border-bottom:0;padding:4px 0;text-align:left}.tw>table td.r{text-align:left}}
+@media print{.tw{overflow:visible}}
